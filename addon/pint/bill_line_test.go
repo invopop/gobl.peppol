@@ -26,6 +26,7 @@ func TestBillLineRulesAE(t *testing.T) {
 		inv.Lines[0].Taxes = nil
 		out := aeFaults(t, inv)
 		assert.Contains(t, out, faultLineVAT)
+		assert.NotContains(t, out, "GOBL-PEPPOL-PINT-BILL-LINE-07")
 		assert.Contains(t, out, "$.lines[0].taxes")
 	})
 
@@ -62,7 +63,9 @@ func TestBillLineRulesAUNZ(t *testing.T) {
 	t.Run("line without a GST combo is rejected (ALIGNED-IBRP-050-AUNZ)", func(t *testing.T) {
 		inv := scenarioInvoice(l10n.AU.Tax(), bill.InvoiceTypeStandard)
 		inv.Lines[0].Taxes = nil
-		assert.Contains(t, lineFaults(t, inv), faultLineGST)
+		out := lineFaults(t, inv)
+		assert.Contains(t, out, faultLineGST)
+		assert.NotContains(t, out, "GOBL-PEPPOL-PINT-BILL-LINE-07")
 	})
 
 	t.Run("line with a GST combo is fine", func(t *testing.T) {
@@ -134,8 +137,14 @@ func TestBillLineTaxesRule(t *testing.T) {
 	})
 
 	t.Run("A-NZ and AE lines get their own category rule instead", func(t *testing.T) {
-		for _, regime := range []l10n.TaxCountryCode{l10n.AU.Tax(), l10n.AE.Tax()} {
-			assert.NotContains(t, validate(regime, &bill.Line{}), faultLineTaxes, regime)
+		for regime, want := range map[l10n.TaxCountryCode]string{
+			l10n.AU.Tax(): "GOBL-PEPPOL-PINT-BILL-LINE-01",
+			l10n.NZ.Tax(): "GOBL-PEPPOL-PINT-BILL-LINE-01",
+			l10n.AE.Tax(): "GOBL-PEPPOL-PINT-BILL-LINE-02",
+		} {
+			out := validate(regime, &bill.Line{})
+			assert.Contains(t, out, want, regime)
+			assert.NotContains(t, out, faultLineTaxes, regime)
 		}
 	})
 }

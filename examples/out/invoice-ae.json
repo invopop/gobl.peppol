@@ -4,7 +4,7 @@
 		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
 		"dig": {
 			"alg": "sha256",
-			"val": "3e6d5f891d9b909b9d36e5ac59839eb100f171b8992f925bbca7bfa06d58dabf"
+			"val": "6eb9e1bbda137515f860a9aebf3e20af5f679630198d70528dd569ec81f92676"
 		},
 		"from": "iso6523-actorid-upis::0235:1357902467",
 		"to": "iso6523-actorid-upis::0235:1345678906"
@@ -152,27 +152,36 @@
 				"i": 3,
 				"quantity": "1",
 				"item": {
-					"key": "services",
-					"name": "Financing Fee",
-					"description": "Exempt financial service fee",
-					"price": "250.00",
+					"name": "Server Hardware and Installation",
+					"identities": [
+						{
+							"key": "hsn",
+							"code": "847150"
+						},
+						{
+							"label": "SAC",
+							"code": "998713"
+						}
+					],
+					"description": "Rack server with on-site installation and configuration",
+					"price": "10000.00",
 					"unit": "one",
 					"ext": {
-						"pint-ae-item-type": "S"
+						"pint-ae-item-type": "B"
 					}
 				},
-				"sum": "250.00",
+				"sum": "10000.00",
 				"taxes": [
 					{
 						"cat": "VAT",
-						"key": "exempt",
+						"key": "standard",
+						"percent": "5%",
 						"ext": {
-							"pint-ae-exemption": "DL8.46.1",
-							"untdid-tax-category": "E"
+							"untdid-tax-category": "S"
 						}
 					}
 				],
-				"total": "250.00"
+				"total": "10000.00"
 			}
 		],
 		"payment": {
@@ -181,7 +190,7 @@
 				"due_dates": [
 					{
 						"date": "2025-02-06",
-						"amount": "39100.00",
+						"amount": "49350.00",
 						"percent": "100%"
 					}
 				]
@@ -200,8 +209,8 @@
 			}
 		},
 		"totals": {
-			"sum": "37250.00",
-			"total": "37250.00",
+			"sum": "47000.00",
+			"total": "47000.00",
 			"taxes": {
 				"categories": [
 					{
@@ -212,28 +221,19 @@
 								"ext": {
 									"untdid-tax-category": "S"
 								},
-								"base": "37000.00",
+								"base": "47000.00",
 								"percent": "5%",
-								"amount": "1850.00"
-							},
-							{
-								"key": "exempt",
-								"ext": {
-									"pint-ae-exemption": "DL8.46.1",
-									"untdid-tax-category": "E"
-								},
-								"base": "250.00",
-								"amount": "0.00"
+								"amount": "2350.00"
 							}
 						],
-						"amount": "1850.00"
+						"amount": "2350.00"
 					}
 				],
-				"sum": "1850.00"
+				"sum": "2350.00"
 			},
-			"tax": "1850.00",
-			"total_with_tax": "39100.00",
-			"payable": "39100.00"
+			"tax": "2350.00",
+			"total_with_tax": "49350.00",
+			"payable": "49350.00"
 		}
 	}
 }

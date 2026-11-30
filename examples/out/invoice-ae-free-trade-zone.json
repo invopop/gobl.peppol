@@ -1,0 +1,179 @@
+{
+	"$schema": "https://gobl.org/draft-0/envelope",
+	"head": {
+		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
+		"dig": {
+			"alg": "sha256",
+			"val": "59dcbd2da8bb46e4a715172e0a66ee9eded073cbd426e9fa1cced57665781f3e"
+		},
+		"from": "iso6523-actorid-upis::0235:1357902467",
+		"to": "iso6523-actorid-upis::0235:1345678906"
+	},
+	"doc": {
+		"$schema": "https://gobl.org/draft-0/bill/invoice",
+		"$regime": "AE",
+		"$addons": [
+			"eu-en16931-v2017",
+			"peppol-pint-v1"
+		],
+		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a8",
+		"type": "standard",
+		"series": "AE-FTZ",
+		"code": "001",
+		"issue_date": "2025-01-30",
+		"currency": "AED",
+		"tax": {
+			"ext": {
+				"pint-ae-beneficiary-id": "189098765401003",
+				"pint-ae-transaction-type": "10000000",
+				"untdid-document-type": "380"
+			}
+		},
+		"supplier": {
+			"name": "Free Zone Trading LLC",
+			"tax_id": {
+				"country": "AE",
+				"code": "135790246700003"
+			},
+			"identities": [
+				{
+					"scope": "legal",
+					"type": "TL",
+					"code": "112345678900003",
+					"description": "Dubai Multi Commodities Centre"
+				},
+				{
+					"scope": "tax",
+					"type": "TIN",
+					"code": "1357902467"
+				}
+			],
+			"endpoints": [
+				{
+					"uri": "iso6523-actorid-upis::0235:1357902467"
+				}
+			],
+			"addresses": [
+				{
+					"street": "Sheikh Zayed Road",
+					"locality": "Dubai",
+					"region": "DXB",
+					"country": "AE"
+				}
+			]
+		},
+		"customer": {
+			"name": "Buyer Legal Name",
+			"tax_id": {
+				"country": "AE",
+				"code": "134567890600003"
+			},
+			"identities": [
+				{
+					"scope": "legal",
+					"type": "TL",
+					"code": "112345679000001",
+					"description": "Abu Dhabi Department of Economic Development"
+				}
+			],
+			"endpoints": [
+				{
+					"uri": "iso6523-actorid-upis::0235:1345678906"
+				}
+			],
+			"addresses": [
+				{
+					"street": "Corniche Road",
+					"locality": "Abu Dhabi",
+					"region": "AUH",
+					"country": "AE"
+				}
+			]
+		},
+		"lines": [
+			{
+				"i": 1,
+				"quantity": "10",
+				"item": {
+					"key": "goods",
+					"name": "Industrial Equipment",
+					"identities": [
+						{
+							"key": "hsn",
+							"code": "847989"
+						}
+					],
+					"description": "Machinery supplied within a designated free trade zone",
+					"price": "1000.00",
+					"unit": "one",
+					"ext": {
+						"pint-ae-item-type": "G"
+					}
+				},
+				"sum": "10000.00",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"percent": "5%",
+						"ext": {
+							"untdid-tax-category": "S"
+						}
+					}
+				],
+				"total": "10000.00"
+			}
+		],
+		"payment": {
+			"terms": {
+				"key": "due-date",
+				"due_dates": [
+					{
+						"date": "2025-02-06",
+						"amount": "10500.00",
+						"percent": "100%"
+					}
+				]
+			},
+			"instructions": {
+				"key": "credit-transfer",
+				"credit_transfer": [
+					{
+						"iban": "AE070331234567890123456",
+						"name": "Emirates NBD"
+					}
+				],
+				"ext": {
+					"untdid-payment-means": "30"
+				}
+			}
+		},
+		"totals": {
+			"sum": "10000.00",
+			"total": "10000.00",
+			"taxes": {
+				"categories": [
+					{
+						"code": "VAT",
+						"rates": [
+							{
+								"key": "standard",
+								"ext": {
+									"untdid-tax-category": "S"
+								},
+								"base": "10000.00",
+								"percent": "5%",
+								"amount": "500.00"
+							}
+						],
+						"amount": "500.00"
+					}
+				],
+				"sum": "500.00"
+			},
+			"tax": "500.00",
+			"total_with_tax": "10500.00",
+			"payable": "10500.00"
+		}
+	}
+}

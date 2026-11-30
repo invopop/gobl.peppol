@@ -112,6 +112,21 @@ func TestInvoiceScenarios(t *testing.T) {
 		assert.Equal(t, cbc.Code("381"), documentType(t, margin(bill.InvoiceTypeCreditNote)))
 	})
 
+	t.Run("missing or non-VAT line taxes keep 380 and 381", func(t *testing.T) {
+		for typ, want := range map[cbc.Key]cbc.Code{
+			bill.InvoiceTypeStandard:   "380",
+			bill.InvoiceTypeCreditNote: "381",
+		} {
+			inv := scenarioInvoice(ae, typ)
+			inv.Lines[0].Taxes = nil
+			assert.Equal(t, want, documentType(t, inv), "nil taxes %s", typ)
+
+			inv = scenarioInvoice(ae, typ)
+			inv.Lines[0].Taxes = tax.Set{{Country: l10n.AU.Tax(), Category: tax.CategoryGST, Key: tax.KeyOutsideScope}}
+			assert.Equal(t, want, documentType(t, inv), "non-VAT taxes %s", typ)
+		}
+	})
+
 	t.Run("documents outside AE keep 380 and 381", func(t *testing.T) {
 		assert.Equal(t, cbc.Code("380"), documentType(t, scenarioInvoice(l10n.AU.Tax(), bill.InvoiceTypeStandard)))
 		assert.Equal(t, cbc.Code("381"), documentType(t, scenarioInvoice(l10n.AU.Tax(), bill.InvoiceTypeCreditNote)))

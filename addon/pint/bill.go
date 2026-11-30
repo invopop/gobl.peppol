@@ -486,27 +486,6 @@ func invoiceHasReverseChargeLine(val any) bool {
 	return false
 }
 
-func invoiceHasLineComboOtherThanEorO(val any) bool {
-	inv, ok := val.(*bill.Invoice)
-	if !ok || inv == nil {
-		return false
-	}
-	for _, l := range inv.Lines {
-		if l == nil {
-			continue
-		}
-		for _, c := range l.Taxes {
-			if c == nil || c.Category != tax.CategoryVAT {
-				continue
-			}
-			if cat := c.Ext.Get(untdid.ExtKeyTaxCategory); cat != en16931.TaxCategoryExempt && cat != en16931.TaxCategoryOutsideScope {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 func pointDateBeforeIssueDate(val any) bool {
 	inv, ok := val.(*bill.Invoice)
 	if !ok || inv == nil {

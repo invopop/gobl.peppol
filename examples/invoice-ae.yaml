@@ -68,15 +68,20 @@ lines:
         percent: "5%"
   - quantity: "1"
     item:
-      key: "services"
-      name: "Financing Fee"
-      description: "Exempt financial service fee"
-      price: "250.00"
+      name: "Server Hardware and Installation"
+      description: "Rack server with on-site installation and configuration"
+      price: "10000.00"
+      identities:
+        - key: "hsn"
+          code: "847150"
+        - label: "SAC"
+          code: "998713"
+      ext:
+        pint-ae-item-type: "B"
     taxes:
       - cat: VAT
-        key: exempt
-        ext:
-          pint-ae-exemption: "DL8.46.1"
+        key: standard
+        percent: "5%"
 
 payment:
   terms:

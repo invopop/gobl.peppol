@@ -15,6 +15,7 @@ func billLineRules() *rules.Set {
 	return rules.For(new(bill.Line),
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAUNZ...)),
+			rules.Ignore("GOBL-PEPPOL-PINT-BILL-LINE-07"),
 			rules.Field("taxes",
 				rules.Assert("01", "line must have a GST tax combo (ALIGNED-IBRP-050-AUNZ)",
 					tax.SetHasCategory(tax.CategoryGST),
@@ -23,6 +24,7 @@ func billLineRules() *rules.Set {
 		),
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
+			rules.Ignore("GOBL-PEPPOL-PINT-BILL-LINE-07"),
 			rules.Field("taxes",
 				rules.Assert("02", "line must have a VAT tax combo (IBR-145-AE)",
 					tax.SetHasCategory(tax.CategoryVAT),
@@ -62,11 +64,8 @@ func billLineRules() *rules.Set {
 				),
 			),
 		),
-		rules.When(
-			is.Not(is.InContext(tax.RegimeIn(append(regimesAUNZ, regimesAE...)...))),
-			rules.Field("taxes",
-				rules.Assert("07", "line taxes are required (ibr-sr-58)", is.Present),
-			),
+		rules.Field("taxes",
+			rules.Assert("07", "line taxes are required (ibr-sr-58)", is.Present),
 		),
 	)
 }

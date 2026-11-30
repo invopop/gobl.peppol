@@ -1,6 +1,7 @@
 package pint
 
 import (
+	"github.com/invopop/gobl/addons/eu/en16931"
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/catalogues/untdid"
 	"github.com/invopop/gobl/cbc"
@@ -52,5 +53,25 @@ func invoiceIsOutsideTaxScopeAE(doc any) bool {
 	inv, ok := doc.(*bill.Invoice)
 	return ok && inv != nil && inv.GetRegime() == l10n.AE.Tax() && !inv.HasTags(tax.TagSelfBilled) &&
 		!ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)).MarginScheme &&
-		len(inv.Lines) > 0 && !invoiceHasLineComboOtherThanEorO(inv)
+		invoiceLinesAllEorO(inv)
+}
+
+func invoiceLinesAllEorO(inv *bill.Invoice) bool {
+	if len(inv.Lines) == 0 {
+		return false
+	}
+	for _, l := range inv.Lines {
+		if l == nil {
+			return false
+		}
+		c := l.Taxes.Get(tax.CategoryVAT)
+		if c == nil {
+			return false
+		}
+		cat := c.Ext.Get(untdid.ExtKeyTaxCategory)
+		if cat != en16931.TaxCategoryExempt && cat != en16931.TaxCategoryOutsideScope {
+			return false
+		}
+	}
+	return true
 }
