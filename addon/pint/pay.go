@@ -31,9 +31,9 @@ func payInstructionsRules() *rules.Set {
 			// IBR-192-AE checks only 30, not 58.
 			rules.When(is.Func("payment means is credit transfer", instructionsMeansIn(meansCodeCreditTransfer)),
 				rules.Field("credit_transfer",
-					rules.Assert("02", fmt.Sprintf("credit transfer is required with the payment means %s (IBR-192-AE)", meansCodeCreditTransfer), is.Present),
+					rules.Assert("02", fmt.Sprintf("payment instructions credit transfer is required with the payment means %s (IBR-192-AE)", meansCodeCreditTransfer), is.Present),
 					rules.Each(
-						rules.Assert("03", fmt.Sprintf("credit transfer must include an IBAN or account number with the payment means %s (IBR-192-AE)", meansCodeCreditTransfer),
+						rules.Assert("03", fmt.Sprintf("payment instructions credit transfer must include an IBAN or account number with the payment means %s (IBR-192-AE)", meansCodeCreditTransfer),
 							is.Func("has IBAN or account number", creditTransferHasAccountID),
 						),
 					),

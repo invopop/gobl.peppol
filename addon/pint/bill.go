@@ -12,8 +12,7 @@ import (
 
 func billInvoiceRules() *rules.Set {
 	return rules.For(new(bill.Invoice),
-		// PINT has no BR-E-10, BR-O-10 or BR-AE-10; PINT AE replaces it with
-		// GOBL-PEPPOL-PINT-BILL-INVOICE-40/41/42 (IBR-167-AE, IBR-168-AE, IBR-169-AE) per line, discount and charge.
+		// PINT has no BR-E-10, BR-O-10 or BR-AE-10.
 		rules.Ignore("GOBL-EU-EN16931-BILL-INVOICE-08"),
 
 		// Supplier and customer
@@ -44,7 +43,7 @@ func billInvoiceRules() *rules.Set {
 		rules.Field("payment",
 			rules.Field("payee",
 				rules.Field("name",
-					rules.Assert("06", "invoice payee name is required (ibr-017)", is.Present),
+					rules.Assert("06", "invoice payment payee name is required (ibr-017)", is.Present),
 				),
 			),
 		),
@@ -62,7 +61,7 @@ func billInvoiceRules() *rules.Set {
 		rules.Field("payment",
 			rules.Field("terms",
 				rules.Field("due_dates",
-					rules.Assert("09", "invoice can have at most one due date (IBT-009)",
+					rules.Assert("09", "invoice payment terms can have at most one due date (IBT-009)",
 						is.Length(0, 1),
 					),
 				),

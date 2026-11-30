@@ -17,10 +17,8 @@ import (
 )
 
 const (
-	endpointSchemeMailto          = "mailto"
-	endpointSchemeEmail  cbc.Code = "EM"
-	tinScheme            cbc.Code = "0235"
-	identitySchemeGTIN   cbc.Code = "0160"
+	tinScheme          cbc.Code = "0235"
+	identitySchemeGTIN cbc.Code = "0160"
 )
 
 // Predefined UAE Peppol endpoint codes (PINT AE BIS 1.5.3, IBT-049).
@@ -40,99 +38,21 @@ var emirateCodesAE = []cbc.Code{
 	"AUH", "DXB", "SHJ", "UAQ", "FUJ", "AJM", "RAK",
 }
 
-func normalizeOrgItemAE(it *org.Item) {
-	if it == nil {
+// normalizeEndpointsAE gives the supplier its 0235:<TIN> endpoint when it has none,
+// and the customer of a deemed supply the predefined endpoint (PINT AE BIS 1.5.3, IBT-049).
+// TODO: derive the customer's endpoint from its TRN too.
+func normalizeEndpointsAE(inv *bill.Invoice) {
+	if inv == nil {
 		return
 	}
-	switch it.Key {
-	case org.ItemKeyGoods:
-		it.Ext = it.Ext.SetOneOf(ExtKeyAEItemType, AEItemTypeGoods, AEItemTypeGoodsServices)
-	case org.ItemKeyServices:
-		it.Ext = it.Ext.SetOneOf(ExtKeyAEItemType, AEItemTypeServices, AEItemTypeGoodsServices)
+	if p := inv.Supplier; p != nil && len(p.Endpoints) == 0 && len(p.Inboxes) == 0 {
+		if tin := supplierTIN(p); tin != "" {
+			p.Endpoints = append(p.Endpoints, &org.Endpoint{
+				URI: cbc.URI(iso.ActorIDScheme + "::" + tinScheme.String() + ":" + tin.String()),
+			})
+		}
 	}
-}
-
-func orgPartyRulesAE() *rules.Set {
-	return rules.For(new(org.Party),
-		rules.When(
-			is.InContext(tax.RegimeIn(regimesAE...)),
-			// IBR-183-AE exempts other 1XXXXXXXXX endpoints, but IBR-180-AE still requires a type.
-			rules.When(
-				is.Func(fmt.Sprintf("has UAE Peppol endpoint other than %s or %s", endpointNoPeppolID, endpointNoPeppolIDExport), partyHasNonPredefinedUAEEndpoint),
-				rules.Field("identities", rules.Each(
-					rules.When(
-						is.Func("legal scope", identityScopeIn(org.IdentityScopeLegal)),
-						rules.Assert("01", fmt.Sprintf("legal identity must be a trade license, Emirates ID, passport or Cabinet Decision with a UAE Peppol endpoint other than %s or %s (IBR-173-AE, IBR-181-AE, IBR-180-AE, IBR-183-AE)", endpointNoPeppolID, endpointNoPeppolIDExport),
-							is.Or(org.IdentityKeyIn(org.IdentityKeyPassport), org.IdentityTypeIn(identityTypesAE...)),
-						),
-					),
-				)),
-			),
-		),
-	)
-}
-
-func orgAddressRulesAE() *rules.Set {
-	return rules.For(new(org.Address),
-		rules.When(
-			is.InContext(tax.RegimeIn(regimesAE...)),
-			rules.When(
-				is.Func("UAE address", addressIsAE),
-				rules.Field("region",
-					rules.Assert("01", fmt.Sprintf("region must be an emirate code (%s) when the country is AE (IBR-128-AE)", joinCodes(emirateCodesAE)),
-						is.Present, is.Matches("^("+strings.Join(cbc.CodeStrings(emirateCodesAE), "|")+")$"),
-					),
-				),
-			),
-		),
-	)
-}
-
-func orgIdentityRulesAE() *rules.Set {
-	return rules.For(new(org.Identity),
-		rules.When(
-			is.InContext(tax.RegimeIn(regimesAE...)),
-			rules.When(
-				org.IdentityKeyIn(org.IdentityKeyPassport),
-				rules.Field("country",
-					rules.Assert("01", "passport must have the issuing country (IBR-012-AE, IBR-010-AE)", is.Present),
-				),
-			),
-			// IBR-101-AE exempts 9900000098/9900000099, but an identity rule cannot inspect its party's endpoint.
-			rules.When(
-				org.IdentityTypeIn(ae.IdentityTypeTradeLicense),
-				rules.Field("description",
-					rules.Assert("02", "trade license must have the issuing authority in the description (IBR-172-AE, IBR-101-AE)", is.Present),
-				),
-			),
-		),
-	)
-}
-
-func orgItemRulesAE() *rules.Set {
-	return rules.For(new(org.Item),
-		rules.When(
-			is.InContext(tax.RegimeIn(regimesAE...)),
-			rules.When(
-				is.Func("goods or goods and services", itemExtIn(ExtKeyAEItemType, AEItemTypeGoods, AEItemTypeGoodsServices)),
-				rules.Field("identities",
-					rules.Assert("01", fmt.Sprintf("goods or goods and services item needs an HS item classification, an identity with key %q (IBR-184-AE, IBR-186-AE)", org.IdentityKeyHSN),
-						org.IdentitiesKeyIn(org.IdentityKeyHSN),
-					),
-				),
-			),
-			rules.Field("ext",
-				rules.Assert("02", fmt.Sprintf("item type (%s) must be %s (BTAE-13)", ExtKeyAEItemType, joinCodes(extensionCodesAE(ExtKeyAEItemType))),
-					tax.ExtensionHasValidCode(ExtKeyAEItemType),
-				),
-			),
-		),
-	)
-}
-
-// deemedSupplyEndpointAE sets the predefined UAE deemed supply endpoint (PINT AE BIS 1.5.3, IBT-049).
-func deemedSupplyEndpointAE(inv *bill.Invoice) {
-	if inv == nil || inv.Customer == nil || !ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)).DeemedSupply {
+	if inv.Customer == nil || !ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)).DeemedSupply {
 		return
 	}
 	inv.Customer.Endpoints = []*org.Endpoint{
@@ -161,30 +81,115 @@ func deemedSupplyEndpointAE(inv *bill.Invoice) {
 	inv.Customer.Inboxes = inboxes
 }
 
-// supplierTINAE adds the supplier's TIN identity and 0235 endpoint when missing.
-// TODO: derive the customer's endpoint from its TRN too.
-func supplierTINAE(p *org.Party) {
-	if p == nil {
+// normalizeIdentitiesAE gives the supplier its TIN identity when missing, and scopes UAE identities.
+func normalizeIdentitiesAE(inv *bill.Invoice) {
+	if inv == nil {
 		return
 	}
-	tin := supplierTIN(p)
-	if tin == "" {
+	if p := inv.Supplier; p != nil {
+		hasTIN := slices.ContainsFunc(p.Identities, func(id *org.Identity) bool {
+			return id != nil && (id.Type == ae.IdentityTypeTIN || id.Scope == org.IdentityScopeTax)
+		})
+		if tin := supplierTIN(p); tin != "" && !hasTIN {
+			p.Identities = append(p.Identities, &org.Identity{
+				Type:  ae.IdentityTypeTIN,
+				Code:  tin,
+				Scope: org.IdentityScopeTax,
+			})
+		}
+	}
+	setIdentityScopes(inv.Supplier, org.IdentityScopeLegal, org.IdentityScopeTax)
+	setIdentityScopes(inv.Customer, org.IdentityScopeLegal)
+}
+
+func normalizeOrgItemAE(it *org.Item) {
+	if it == nil {
 		return
 	}
-	if !slices.ContainsFunc(p.Identities, func(id *org.Identity) bool {
-		return id != nil && (id.Type == ae.IdentityTypeTIN || id.Scope == org.IdentityScopeTax)
-	}) {
-		p.Identities = append(p.Identities, &org.Identity{
-			Type:  ae.IdentityTypeTIN,
-			Code:  tin,
-			Scope: org.IdentityScopeTax,
-		})
+	switch it.Key {
+	case org.ItemKeyGoods:
+		it.Ext = it.Ext.SetOneOf(ExtKeyAEItemType, AEItemTypeGoods, AEItemTypeGoodsServices)
+	case org.ItemKeyServices:
+		it.Ext = it.Ext.SetOneOf(ExtKeyAEItemType, AEItemTypeServices, AEItemTypeGoodsServices)
 	}
-	if len(p.Endpoints) == 0 && len(p.Inboxes) == 0 {
-		p.Endpoints = append(p.Endpoints, &org.Endpoint{
-			URI: cbc.URI(iso.ActorIDScheme + "::" + tinScheme.String() + ":" + tin.String()),
-		})
-	}
+}
+
+func orgPartyRulesAE() *rules.Set {
+	return rules.For(new(org.Party),
+		rules.When(
+			is.InContext(tax.RegimeIn(regimesAE...)),
+			// IBR-183-AE exempts other 1XXXXXXXXX endpoints, but IBR-180-AE still requires a type.
+			rules.When(
+				is.Func(fmt.Sprintf("has UAE Peppol endpoint other than %s or %s", endpointNoPeppolID, endpointNoPeppolIDExport), partyHasNonPredefinedUAEEndpoint),
+				rules.Field("identities", rules.Each(
+					rules.When(
+						is.Func("legal scope", identityScopeIn(org.IdentityScopeLegal)),
+						rules.Assert("01", fmt.Sprintf("party legal identity must be a trade license, Emirates ID, passport or Cabinet Decision with a UAE Peppol endpoint other than %s or %s (IBR-173-AE, IBR-181-AE, IBR-180-AE, IBR-183-AE)", endpointNoPeppolID, endpointNoPeppolIDExport),
+							is.Or(org.IdentityKeyIn(org.IdentityKeyPassport), org.IdentityTypeIn(identityTypesAE...)),
+						),
+					),
+				)),
+			),
+		),
+	)
+}
+
+func orgAddressRulesAE() *rules.Set {
+	return rules.For(new(org.Address),
+		rules.When(
+			is.InContext(tax.RegimeIn(regimesAE...)),
+			rules.When(
+				is.Func("UAE address", addressIsAE),
+				rules.Field("region",
+					rules.Assert("01", fmt.Sprintf("address region must be an emirate code (%s) when the country is AE (IBR-128-AE)", joinCodes(emirateCodesAE)),
+						is.Present, is.Matches("^("+strings.Join(cbc.CodeStrings(emirateCodesAE), "|")+")$"),
+					),
+				),
+			),
+		),
+	)
+}
+
+func orgIdentityRulesAE() *rules.Set {
+	return rules.For(new(org.Identity),
+		rules.When(
+			is.InContext(tax.RegimeIn(regimesAE...)),
+			rules.When(
+				org.IdentityKeyIn(org.IdentityKeyPassport),
+				rules.Field("country",
+					rules.Assert("01", "passport identity must have the issuing country (IBR-012-AE, IBR-010-AE)", is.Present),
+				),
+			),
+			// IBR-101-AE exempts 9900000098/9900000099, but an identity rule cannot inspect its party's endpoint.
+			rules.When(
+				org.IdentityTypeIn(ae.IdentityTypeTradeLicense),
+				rules.Field("description",
+					rules.Assert("02", "trade license identity must have the issuing authority in its description (IBR-172-AE, IBR-101-AE)", is.Present),
+				),
+			),
+		),
+	)
+}
+
+func orgItemRulesAE() *rules.Set {
+	return rules.For(new(org.Item),
+		rules.When(
+			is.InContext(tax.RegimeIn(regimesAE...)),
+			rules.When(
+				is.Func("goods or goods and services", itemExtIn(ExtKeyAEItemType, AEItemTypeGoods, AEItemTypeGoodsServices)),
+				rules.Field("identities",
+					rules.Assert("01", fmt.Sprintf("item of goods, or of goods and services, needs an HS classification identity with key %q (IBR-184-AE, IBR-186-AE)", org.IdentityKeyHSN),
+						org.IdentitiesKeyIn(org.IdentityKeyHSN),
+					),
+				),
+			),
+			rules.Field("ext",
+				rules.Assert("02", fmt.Sprintf("item type (%s) must be %s (BTAE-13)", ExtKeyAEItemType, joinCodes(extensionCodesAE(ExtKeyAEItemType))),
+					tax.ExtensionHasValidCode(ExtKeyAEItemType),
+				),
+			),
+		),
+	)
 }
 
 func partyEndpointID(p *org.Party) (cbc.Code, string) {
@@ -195,15 +200,9 @@ func partyEndpointID(p *org.Party) (cbc.Code, string) {
 			return cbc.Code(scheme), code
 		}
 	}
-	if e := p.Endpoint(endpointSchemeMailto); e != nil && e.URI.Opaque() != "" {
-		return endpointSchemeEmail, e.URI.Opaque()
-	}
 	for _, ib := range p.Inboxes {
 		if ib == nil {
 			continue
-		}
-		if ib.Email != "" {
-			return endpointSchemeEmail, ib.Email
 		}
 		if ib.Scheme != "" {
 			return ib.Scheme, ib.Code.String()

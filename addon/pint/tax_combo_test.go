@@ -64,7 +64,7 @@ func TestTaxComboRules(t *testing.T) {
 	t.Run("categories outside the A-NZ subset are rejected (ALIGNED-IBRP-CL-01)", func(t *testing.T) {
 		for _, cat := range []string{"AE", "K", "L", "M"} {
 			err := validate(gstCombo(cat))
-			assert.ErrorContains(t, err, "tax category code must be an A-NZ UNCL5305 code", "category %s", cat)
+			assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-TAX-COMBO-02", "category %s", cat)
 		}
 	})
 

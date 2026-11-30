@@ -56,21 +56,21 @@ func taxComboRules() *rules.Set {
 		rules.Ignore("GOBL-EU-EN16931-TAX-COMBO-05"),
 
 		rules.Field("ext",
-			rules.Assert("01", "invoice line tax category code must be a recognised PINT UNTDID 5305 code",
+			rules.Assert("01", "tax combo category code must be a recognised PINT UNTDID 5305 code",
 				tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, taxCategoryMap.Values()...),
 			),
 		),
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAUNZ...)),
 			rules.Field("ext",
-				rules.Assert("02", fmt.Sprintf("tax category code must be an A-NZ UNCL5305 code: %s (ALIGNED-IBRP-CL-01-AUNZ)", joinCodes(taxCategoryCodesAUNZ)),
+				rules.Assert("02", fmt.Sprintf("tax combo category code must be an A-NZ UNCL5305 code: %s (ALIGNED-IBRP-CL-01-AUNZ)", joinCodes(taxCategoryCodesAUNZ)),
 					tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, taxCategoryCodesAUNZ...),
 				),
 			),
 			rules.When(
 				is.Func("tax combo is standard rated", taxComboIsStandard),
 				rules.Field("percent",
-					rules.Assert("03", "tax percentage must be greater than 0 (ALIGNED-IBRP-S-05/06/07-AUNZ)",
+					rules.Assert("03", "tax combo percent must be greater than 0 (ALIGNED-IBRP-S-05/06/07-AUNZ)",
 						num.Positive,
 					),
 				),
@@ -78,7 +78,7 @@ func taxComboRules() *rules.Set {
 			rules.When(
 				is.Func("tax combo is zero rated", taxComboIsZero),
 				rules.Field("percent",
-					rules.Assert("04", "tax percentage must be 0.00 (ALIGNED-IBRP-Z-05/06/07-AUNZ)",
+					rules.Assert("04", "tax combo percent must be 0.00 (ALIGNED-IBRP-Z-05/06/07-AUNZ)",
 						num.Equals(num.MakePercentage(0, 2)),
 					),
 				),
@@ -88,7 +88,7 @@ func taxComboRules() *rules.Set {
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
 			rules.Field("ext",
-				rules.Assert("05", fmt.Sprintf("tax category code must be an AE UNCL5305 code: %s (IBR-139-AE)", joinCodes(taxCategoryCodesAE)),
+				rules.Assert("05", fmt.Sprintf("tax combo category code must be an AE UNCL5305 code: %s (IBR-139-AE)", joinCodes(taxCategoryCodesAE)),
 					tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, taxCategoryCodesAE...),
 				),
 			),
@@ -96,7 +96,7 @@ func taxComboRules() *rules.Set {
 			rules.When(
 				is.Func("tax combo is standard rated", taxComboIsStandard),
 				rules.Field("percent",
-					rules.Assert("06", "tax percentage must be 5.00 (IBR-190-AE, ALIGNED-IBRP-S-05/06/07)",
+					rules.Assert("06", "tax combo percent must be 5.00 (IBR-190-AE, ALIGNED-IBRP-S-05/06/07)",
 						num.Equals(num.MakePercentage(5, 2)),
 					),
 				),
@@ -105,7 +105,7 @@ func taxComboRules() *rules.Set {
 			rules.When(
 				is.Func("tax combo is zero rated", taxComboIsZero),
 				rules.Field("percent",
-					rules.Assert("07", "tax percentage must be 0.00 (ALIGNED-IBRP-Z-05/06/07, IBR-120-AE)",
+					rules.Assert("07", "tax combo percent must be 0.00 (ALIGNED-IBRP-Z-05/06/07, IBR-120-AE)",
 						num.Equals(num.MakePercentage(0, 2)),
 					),
 				),

@@ -59,14 +59,14 @@ func TestBillInvoiceRules(t *testing.T) {
 		inv := baseInvoice()
 		inv.Supplier.Endpoints = nil
 		err := validate(inv)
-		assert.ErrorContains(t, err, "supplier electronic address is required")
+		assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-BILL-INVOICE-02")
 	})
 
 	t.Run("customer electronic address is required (ibr-080)", func(t *testing.T) {
 		inv := baseInvoice()
 		inv.Customer.Endpoints = nil
 		err := validate(inv)
-		assert.ErrorContains(t, err, "customer electronic address is required")
+		assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-BILL-INVOICE-04")
 	})
 
 	t.Run("supplier must be identifiable (ibr-co-26)", func(t *testing.T) {
@@ -74,7 +74,7 @@ func TestBillInvoiceRules(t *testing.T) {
 		inv.Supplier.TaxID = nil
 		inv.Supplier.Identities = nil
 		err := validate(inv)
-		assert.ErrorContains(t, err, "supplier must have a tax ID or identity")
+		assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-BILL-INVOICE-01")
 	})
 
 	t.Run("supplier identity alone is enough (ibr-co-26)", func(t *testing.T) {

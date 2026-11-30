@@ -41,7 +41,7 @@ func TestPayInstructionsRules(t *testing.T) {
 	t.Run("credit transfer without account details is rejected (ALIGNED-IBRP-018)", func(t *testing.T) {
 		for _, code := range []string{"30", "58"} {
 			err := validate(instructionsWithMeansCode(code))
-			assert.ErrorContains(t, err, "credit transfer instructions must include a payment account identifier", "means %s", code)
+			assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-PAY-INSTRUCTIONS-01", "means %s", code)
 		}
 	})
 
@@ -49,7 +49,7 @@ func TestPayInstructionsRules(t *testing.T) {
 		instr := instructionsWithMeansCode("30")
 		instr.CreditTransfer = []*pay.CreditTransfer{{BIC: "ANZBAU3M", Name: "ANZ Bank"}}
 		err := validate(instr)
-		assert.ErrorContains(t, err, "credit transfer information must include a payment account identifier")
+		assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-PAY-CREDITTRANSFER-01")
 	})
 
 	t.Run("credit transfer entry without account is rejected regardless of means code (ALIGNED-IBRP-016)", func(t *testing.T) {
@@ -59,7 +59,7 @@ func TestPayInstructionsRules(t *testing.T) {
 			CreditTransfer: []*pay.CreditTransfer{{Name: "ANZ Bank"}},
 		}
 		err := validate(instr)
-		assert.ErrorContains(t, err, "credit transfer information must include a payment account identifier")
+		assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-PAY-CREDITTRANSFER-01")
 	})
 
 	t.Run("other payment means are exempt from the account identifier rule", func(t *testing.T) {
@@ -73,7 +73,7 @@ func TestPayInstructionsRules(t *testing.T) {
 	t.Run("NZ documents are also checked", func(t *testing.T) {
 		instr := instructionsWithMeansCode("30")
 		err := rules.Validate(instr, tax.AddonContext(pint.V1), tax.RegimeContext(l10n.NZ.Tax()))
-		assert.ErrorContains(t, err, "credit transfer instructions must include a payment account identifier")
+		assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-PAY-INSTRUCTIONS-01")
 	})
 
 	t.Run("documents outside AU and NZ are exempt", func(t *testing.T) {

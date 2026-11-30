@@ -235,10 +235,9 @@ func TestBillDocumentRulesAE(t *testing.T) {
 		faultBuyerLegalID    = "GOBL-PEPPOL-PINT-BILL-INVOICE-25"
 		faultCreditPointDate = "GOBL-PEPPOL-PINT-BILL-INVOICE-26"
 		faultPointDate       = "GOBL-PEPPOL-PINT-BILL-INVOICE-19"
-		faultTaxPoint        = "GOBL-PEPPOL-PINT-BILL-INVOICE-36"
 		faultDueTerms        = "GOBL-PEPPOL-PINT-BILL-INVOICE-22"
 		faultDueDate         = "GOBL-PEPPOL-PINT-BILL-INVOICE-23"
-		faultDocumentType    = "GOBL-PEPPOL-PINT-BILL-INVOICE-37"
+		faultDocumentType    = "GOBL-PEPPOL-PINT-BILL-INVOICE-36"
 	)
 	standard := func() *bill.Invoice { return aeDocument(bill.InvoiceTypeStandard) }
 	outsideScope := func() *bill.Invoice {
@@ -333,12 +332,6 @@ func TestBillDocumentRulesAE(t *testing.T) {
 		vd := cal.MakeDate(2026, 11, 10)
 		inv.ValueDate = &vd
 		assert.Contains(t, aeFaults(t, inv), faultPointDate)
-	})
-
-	t.Run("tax point is rejected, as its element holds the billing frequency (IBR-005-AE)", func(t *testing.T) {
-		inv := standard()
-		inv.Tax = &bill.Tax{Point: tax.PointDelivery}
-		assert.Contains(t, aeFaults(t, inv), faultTaxPoint)
 	})
 
 	t.Run("due date is required when an amount is due (IBR-127-AE)", func(t *testing.T) {
@@ -524,7 +517,7 @@ func TestBillTransactionTypeRulesAE(t *testing.T) {
 		faultDueDate             = "GOBL-PEPPOL-PINT-BILL-INVOICE-23"
 		faultSellerTRN           = "GOBL-PEPPOL-PINT-BILL-INVOICE-24"
 		faultSupplierTax         = "GOBL-PEPPOL-PINT-BILL-INVOICE-34"
-		faultTxTypeFormat        = "GOBL-PEPPOL-PINT-BILL-INVOICE-38"
+		faultTxTypeFormat        = "GOBL-PEPPOL-PINT-BILL-INVOICE-37"
 	)
 	withTxType := func(code cbc.Code) *bill.Invoice {
 		inv := aeDocument(bill.InvoiceTypeStandard)
@@ -582,7 +575,7 @@ func TestBillCreditNoteReasonRulesAE(t *testing.T) {
 		faultReasonRequired   = "GOBL-PEPPOL-PINT-BILL-INVOICE-28"
 		faultPrecedingVD      = "GOBL-PEPPOL-PINT-BILL-INVOICE-29"
 		faultPrecedingMissing = "GOBL-PEPPOL-PINT-BILL-INVOICE-30"
-		faultReasonCode       = "GOBL-PEPPOL-PINT-BILL-INVOICE-39"
+		faultReasonCode       = "GOBL-PEPPOL-PINT-BILL-INVOICE-38"
 	)
 
 	t.Run("credit note reason is forbidden on non-credit-notes (380, 480, 389)", func(t *testing.T) {
@@ -675,10 +668,7 @@ func TestBillCreditNoteReasonRulesAE(t *testing.T) {
 
 func TestBillExemptionRulesAE(t *testing.T) {
 	const (
-		faultExemptionCode     = "GOBL-PEPPOL-PINT-TAX-COMBO-08"
-		faultLineExemption     = "GOBL-PEPPOL-PINT-BILL-INVOICE-40"
-		faultDiscountExemption = "GOBL-PEPPOL-PINT-BILL-INVOICE-41"
-		faultChargeExemption   = "GOBL-PEPPOL-PINT-BILL-INVOICE-42"
+		faultExemptionCode = "GOBL-PEPPOL-PINT-TAX-COMBO-08"
 	)
 	exempt := func(code cbc.Code) *tax.Combo {
 		c := lineCombo(tax.KeyExempt)
@@ -697,33 +687,6 @@ func TestBillExemptionRulesAE(t *testing.T) {
 		inv := aeDocument(bill.InvoiceTypeStandard)
 		inv.Lines[0].Taxes = tax.Set{exempt("DL8.46.2")}
 		assert.NotContains(t, aeFaults(t, inv), faultExemptionCode)
-	})
-
-	t.Run("exempt lines, discounts and charges require peppol-pint-ae-exemption on non-margin-scheme invoices (IBR-167-AE, IBR-168-AE, IBR-169-AE)", func(t *testing.T) {
-		inv := aeDocument(bill.InvoiceTypeStandard)
-		inv.Lines[0].Taxes = tax.Set{exempt("")}
-		assert.Contains(t, aeFaults(t, inv), faultLineExemption)
-
-		inv = aeDocument(bill.InvoiceTypeStandard)
-		inv.Lines[0].Taxes = tax.Set{exempt("DL8.46.1")}
-		inv.Customer.Identities = []*org.Identity{{Scope: org.IdentityScopeLegal, Code: "CN-1234567"}}
-		assert.Empty(t, aeFaults(t, inv))
-
-		inv = aeDocument(bill.InvoiceTypeStandard)
-		inv.Discounts = []*bill.Discount{{Reason: "Loyalty", Amount: num.MakeAmount(100, 2), Taxes: tax.Set{exempt("")}}}
-		assert.Contains(t, aeFaults(t, inv), faultDiscountExemption)
-
-		inv = aeDocument(bill.InvoiceTypeStandard)
-		inv.Discounts = []*bill.Discount{{Reason: "Loyalty", Amount: num.MakeAmount(100, 2), Taxes: tax.Set{exempt("DL8.46.1")}}}
-		assert.NotContains(t, aeFaults(t, inv), faultDiscountExemption)
-
-		inv = aeDocument(bill.InvoiceTypeStandard)
-		inv.Charges = []*bill.Charge{{Reason: "Delivery", Amount: num.MakeAmount(100, 2), Taxes: tax.Set{exempt("")}}}
-		assert.Contains(t, aeFaults(t, inv), faultChargeExemption)
-
-		inv = aeDocument(bill.InvoiceTypeStandard)
-		inv.Charges = []*bill.Charge{{Reason: "Delivery", Amount: num.MakeAmount(100, 2), Taxes: tax.Set{exempt("DL8.46.4")}}}
-		assert.NotContains(t, aeFaults(t, inv), faultChargeExemption)
 	})
 }
 
@@ -779,29 +742,11 @@ func TestBillMarginSchemeRulesAE(t *testing.T) {
 	})
 }
 
-func TestBillTRNIdentityRulesAE(t *testing.T) {
+func TestBillOrderingIdentityRulesAE(t *testing.T) {
 	const (
-		faultSupplierTRN    = "GOBL-PEPPOL-PINT-BILL-INVOICE-43"
-		faultCustomerTRN    = "GOBL-PEPPOL-PINT-BILL-INVOICE-44"
-		faultBeneficiaryTyp = "GOBL-PEPPOL-PINT-BILL-INVOICE-45"
-		faultPrincipalTyp   = "GOBL-PEPPOL-PINT-BILL-INVOICE-46"
-		faultReceiverTRN    = "GOBL-PEPPOL-PINT-BILL-INVOICE-47"
-		faultPayeeTRN       = "GOBL-PEPPOL-PINT-BILL-INVOICE-48"
+		faultBeneficiaryTyp = "GOBL-PEPPOL-PINT-BILL-INVOICE-39"
+		faultPrincipalTyp   = "GOBL-PEPPOL-PINT-BILL-INVOICE-40"
 	)
-
-	t.Run("supplier, customer, delivery receiver and payee can't have TRN identities", func(t *testing.T) {
-		trn := func() []*org.Identity { return []*org.Identity{{Type: ae.IdentityTypeTRN, Code: "155667745601003"}} }
-		inv := aeDocument(bill.InvoiceTypeStandard)
-		inv.Supplier.Identities = append(inv.Supplier.Identities, trn()...)
-		inv.Customer.Identities = append(inv.Customer.Identities, trn()...)
-		inv.Delivery = &bill.DeliveryDetails{Receiver: &org.Party{Name: "Warehouse", Identities: trn()}}
-		inv.Payment.Payee = &org.Party{Name: "Payee", Identities: trn()}
-		faults := aeFaults(t, inv)
-		assert.Contains(t, faults, faultSupplierTRN)
-		assert.Contains(t, faults, faultCustomerTRN)
-		assert.Contains(t, faults, faultReceiverTRN)
-		assert.Contains(t, faults, faultPayeeTRN)
-	})
 
 	t.Run("beneficiary is a TIN or TRN, principal a TRN", func(t *testing.T) {
 		inv := aeDocument(bill.InvoiceTypeStandard)

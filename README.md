@@ -55,152 +55,86 @@ $addons:
 
 See the [`examples`](./examples) directory for complete invoices.
 
+### PINT
+
+These apply to every PINT document, A-NZ and UAE included:
+
+- The supplier and customer need an electronic address (`endpoints`). An email
+  inbox can stay on the party, but isn't written when it has an endpoint.
+- One note on the document and one per line at most.
+- One due date at most, written without its amount, so a partial due date is
+  written as if it were for the whole amount. On credit notes it goes inside
+  the payment means, so it's only written when there are payment instructions.
+- Party identities other than the first legal one and the tax ones are written
+  with their type as the ISO 6523 scheme, which PINT rejects unless it's a
+  real one. Give them an `iso-scheme-id` extension, or leave the type out.
+
 ### PINT AE
 
-UAE documents with the PINT addon are modelled as usual in GOBL, plus:
+UAE documents are modelled as usual in GOBL, plus:
 
-- **Transaction type** (BTAE-02): set directly in the `peppol-pint-ae-transaction-type`
-  extension on `tax.ext` as 8 binary flags (in order: free trade zone, deemed
-  supply, profit margin scheme, summary invoice, continuous supply, disclosed
-  agent billing, e-commerce, and exports). Defaults to `00000000` when unset.
-  In Go, use `pint.AETransactionType{FreeTradeZone: true, DisclosedAgent: true}.Code()`
-  to build the code and `pint.ParseAETransactionType(code)` to read it.
-- **Supplier TIN and Peppol address**: when missing, the `TIN` identity and
-  the `0235:<TIN>` endpoint are filled in from the supplier's own TIN, given
-  as either of the two, or else from the first 10 digits of its TRN. A member
-  of a VAT tax group invoices with the group's TRN, so it must give its own
-  TIN, as the identity or as the endpoint.
-- **Legal registrations**: identities of type `TL` (trade licence, with the
-  issuing authority as its `description`), `EID` or `CD`, or the `passport`
-  key. Issuing authorities on `EID` and `CD` (BTAE-11, BTAE-12) are not
-  written.
-- **Emirates**: UAE addresses need the emirate code as the `region`: `AUH`,
+- **Transaction type** (BTAE-02): `peppol-pint-ae-transaction-type`, 8 flags
+  of 0 or 1 in this order: free trade zone, deemed supply, margin scheme,
+  summary, continuous supply, disclosed agent, e-commerce, export. It's
+  `00000000` when not set. In Go, build it with
+  `pint.AETransactionType{FreeTradeZone: true}.Code()`.
+- **Supplier**: a trade licence (`TL`, with its issuing authority as the
+  `description`), Emirates ID (`EID`), Cabinet Decision (`CD`) or `passport`
+  (with its `country`) as legal identity. Its `TIN` identity and `0235:<TIN>`
+  endpoint are filled in from the TRN when missing; a VAT tax group member
+  must give its own TIN.
+- **Addresses**: UAE addresses need the emirate code as `region`: `AUH`,
   `DXB`, `SHJ`, `UAQ`, `FUJ`, `AJM` or `RAK`.
-- **Items**: every line item needs a `description`. Item type (`BTAE-13`) is
-  held in `peppol-pint-ae-item-type` (`G`, `S`, or `B`) and derived automatically from
-  `item.key` (`goods` → `G`, `services` → `S`) unless set to `B` explicitly.
-  Goods (`G` or `B`) need an HS classification as an item identity with
-  `key: "hsn"`.
-- **Out of scope documents**: an invoice or credit note whose lines are all
-  exempt or outside the scope of VAT is sent with type code 480 or 81, as PINT
-  AE requires.
-- **Profit margin scheme**: set position 3 (`00100000`) of
-  `peppol-pint-ae-transaction-type` with the `exempt` VAT key (and no
-  `peppol-pint-ae-exemption`) on every line; lines keep `untdid-tax-category: "E"` in
-  GOBL and are written in category `N` in UBL. No automatic margin-scheme note
-  is added — write any required margin-scheme wording in `notes`, or in
-  `tax.notes` with `cat: "VAT"` and `key: "exempt"` (normalized to
-  `untdid-tax-category: "E"`) so it exports as the `N` `TaxExemptionReason`.
-- **Exemption reasons**: `peppol-pint-ae-exemption` on exempt VAT combos, with the UAE
-  codes `DL8.46.1` to `DL8.46.4`.
-- **Credit notes**: set the reason code (`DL8.61.1.A` to `DL8.61.1.E`, or `VD`
-  for volume discounts) in `tax.ext["peppol-pint-ae-credit-note-reason"]`. Volume
-  discount credit notes (`VD`) must not carry a `preceding` invoice reference,
-  so they cannot be built with `gobl correct` (which always populates
-  `preceding`); construct them directly instead.
-- **Free trade zone and disclosed agent**: set the beneficiary ID (BTAE-01) in
-  `ordering.buyer.identities` for free trade zone supplies (position 1,
-  `10000000`), as an identity of type `TRN` or `TIN`, and the principal's TRN
-  (BTAE-14) in `ordering.seller.identities` for disclosed agent billing
-  (position 6, `00000100`), as an identity of type `TRN`, one identity each.
-  The AE regime checks the numbers. `TRN` identities are only for these two,
-  and are rejected on the supplier, customer, delivery receiver and payee:
-  a party's own TRN goes in its `tax_id`. Only with the disclosed agent flag
-  are the `ordering.seller` identities written as the principal; the rest of
-  `ordering.seller` (name, tax ID, address) is still the tax representative.
-- **Left to the access point**: the fields each transaction type requires
-  (the beneficiary and principal IDs, the ordering period of summary invoices, the delivery address of e-commerce
-  supplies and exports) aren't checked by GOBL, as their PINT AE rules
-  (IBR-007-AE, IBR-137-AE, IBR-138-AE, IBR-142-AE, IBR-152-AE)
-  report them clearly.
-- **Reverse charge**: set the type of goods or services of each line item in
-  the `peppol-pint-ae-goods-type` extension.
-- **Predefined endpoints**: deemed supplies (position 2, `01000000`, of
-  `peppol-pint-ae-transaction-type`) automatically set the customer endpoint to
-  `0235:9900000097`. A buyer without a Peppol ID takes `0235:9900000098`, or
-  `0235:9900000099` on exports; PINT AE additionally expects a UAE buyer
-  without a TRN to carry its `TIN` identity (not enforced by GOBL).
+- **Items**: every item needs a `description`. The item type
+  (`peppol-pint-ae-item-type`) follows the item `key`, `goods` or
+  `services`; set `B` for both by hand. `G` and `B` items need an HS code as
+  an identity with `key: "hsn"`.
+- **Exempt supplies**: the `exempt` VAT key with a `peppol-pint-ae-exemption`
+  reason, `DL8.46.1` to `DL8.46.4`. Invoices and credit notes whose lines are
+  all exempt or outside the scope of VAT get the type code 480 or 81.
+- **Reverse charge**: the `reverse-charge` VAT key, with the item's
+  `peppol-pint-ae-goods-type` and a GTIN identity (`key: "gtin"`), and the
+  customer's TRN.
+- **Margin scheme**: flag 3 of the transaction type, with the `exempt` VAT
+  key and no exemption reason on every line, and no discounts or charges. No
+  statement is added; write one as a note if you need it.
+- **Credit notes**: the reason in `peppol-pint-ae-credit-note-reason`. A
+  volume discount (`VD`) has no `preceding` invoice, so it can't be made with
+  `gobl correct`.
+- **Free trade zone and disclosed agent**: the beneficiary ID in
+  `ordering.buyer.identities` (type `TIN` or `TRN`) and the principal's TRN in
+  `ordering.seller.identities` (type `TRN`). A party's own TRN always goes in
+  its `tax_id`; the `TRN` type is only for these two.
+- **Predefined endpoints**: a deemed supply's customer endpoint is set to
+  `0235:9900000097`. Use `0235:9900000098` for a buyer without a Peppol ID,
+  or `0235:9900000099` on exports.
+- **Tax point**: don't set `tax.point`, as PINT AE uses its element for the
+  billing frequency.
 
 #### Extensions
 
-These extensions are only used on UAE (`AE`) documents:
+These are only used on UAE (`AE`) documents:
 
-| Key | Schema | Description |
+| Key | On | Description |
 | --- | --- | --- |
-| `peppol-pint-ae-transaction-type` | `bill/tax` | PINT AE invoice transaction type (BTAE-02): 8 binary flags (`00000000` when none apply). |
-| `peppol-pint-ae-credit-note-reason` | `bill/tax` | PINT AE credit note reason (BTAE-03): `DL8.61.1.A`–`DL8.61.1.E` or `VD` (volume discount, no `preceding` reference). |
-| `peppol-pint-ae-exemption` | `tax/combo` | UAE VAT exemption reason under Federal Decree-Law No. 8 of 2017 Art. 46 (`DL8.46.1`–`DL8.46.4`). |
-| `peppol-pint-ae-goods-type` | `org/item` | Type of goods or services subject to UAE domestic reverse charge under Art. 48 (BTAE-09): `DL8.48.8.1`–`DL8.48.8.3`, `DL8.48.3.1`–`DL8.48.3.3`. |
-| `peppol-pint-ae-item-type` | `org/item` | PINT AE item type (BTAE-13): `G` (goods), `S` (services), or `B` (both goods and services). Derived from `item.key` unless set to `B`. |
+| `peppol-pint-ae-transaction-type` | `tax` | Transaction type (BTAE-02), 8 binary flags. |
+| `peppol-pint-ae-credit-note-reason` | `tax` | Credit note reason (BTAE-03): `DL8.61.1.A` to `DL8.61.1.E`, or `VD`. |
+| `peppol-pint-ae-exemption` | tax combo | VAT exemption reason (UAE VAT Decree-Law, Article 46): `DL8.46.1` to `DL8.46.4`. |
+| `peppol-pint-ae-goods-type` | item | Reverse charge goods or services type (BTAE-09, Article 48). |
+| `peppol-pint-ae-item-type` | item | Item type (BTAE-13): `G`, `S` or `B`. |
 
-#### Example
+#### Examples
 
-Partial fragment showing the PINT AE-specific fields (see
-[`examples/invoice-ae.yaml`](./examples/invoice-ae.yaml) and
-[`examples/credit-note-ae.yaml`](./examples/credit-note-ae.yaml) for complete
-documents):
-
-```yaml
-$regime: "AE"
-$addons:
-  - "peppol-pint-v1"
-tax:
-  ext:
-    peppol-pint-ae-transaction-type: "10000100"
-ordering:
-  buyer:
-    identities:
-      - type: "TRN"
-        code: "189098765201003"
-  seller:
-    identities:
-      - type: "TRN"
-        code: "155667745601003"
-supplier:
-  tax_id:
-    country: "AE"
-    code: "135790246700003"
-  identities:
-    - type: "TL"
-      code: "112345678900003"
-      description: "Dubai Department of Economy and Tourism"
-  endpoints:
-    - uri: "iso6523-actorid-upis::0235:1357902467"
-lines:
-  - quantity: "1"
-    item:
-      key: "goods"
-      name: "Gold bar"
-      description: "24k gold bar"
-      price: "1000.00"
-      identities:
-        - key: "hsn"
-          code: "7108"
-        - code: "4006381333931"
-          ext:
-            iso-scheme-id: "0160"
-      ext:
-        peppol-pint-ae-goods-type: "DL8.48.8.1"
-    taxes:
-      - cat: "VAT"
-        key: "reverse-charge"
-```
-
-The supplier and customer need an electronic address (`endpoints`). An email
-inbox can stay on the party, but isn't written when the party has an endpoint.
-
-PINT allows one note on the document and one per line, and only the payment
-due date (IBT-009) is written, so invoices with more notes or more than one due
-date are rejected. A single due date is written without its amount (a partial
-due date is therefore written as if for the full amount due). On credit notes
-the due date is written inside the payment means, so a credit note without
-payment instructions is sent without its due date.
-
-PINT only accepts ISO 6523 schemes on party identifiers: the identities other
-than the first legal one and the tax ones. A `TIN` is written as `0235`, but
-any other identity with a `type` and no `iso-scheme-id` extension is written
-with its type as the scheme and fails validation, so give it the
-`iso-scheme-id` or leave the type out.
+| Case | Example |
+| --- | --- |
+| Standard invoice with goods, services and both | [`invoice-ae.yaml`](./examples/invoice-ae.yaml) |
+| Exempt supply (type 480) | [`invoice-ae-exempt.yaml`](./examples/invoice-ae-exempt.yaml) |
+| Credit note | [`credit-note-ae.yaml`](./examples/credit-note-ae.yaml) |
+| Reverse charge | [`invoice-ae-reverse-charge.yaml`](./examples/invoice-ae-reverse-charge.yaml) |
+| Margin scheme | [`invoice-ae-margin-scheme.yaml`](./examples/invoice-ae-margin-scheme.yaml) |
+| Export in USD | [`invoice-ae-export.yaml`](./examples/invoice-ae-export.yaml) |
+| Free trade zone | [`invoice-ae-free-trade-zone.yaml`](./examples/invoice-ae-free-trade-zone.yaml) |
+| Disclosed agent | [`invoice-ae-disclosed-agent.yaml`](./examples/invoice-ae-disclosed-agent.yaml) |
 
 ## Layout
 
@@ -253,10 +187,6 @@ as Peppol BIS allows a single note.
 and `urn:peppol:bis:selfbilling`. Documents carrying either are imported with
 `FormatAUNZ`. `FormatAE` does the same with `SpecificationAESelfBilling`
 (`urn:peppol:pint:selfbilling-1@ae-1`).
-
-`FormatAE` also writes the PINT AE fields and adjustments the rules ask for
-(such as the invoice UUID, the transaction type, line amounts with VAT in AED
-and the exchange rate to AED) and reads them back.
 
 Each one's Peppol document type identifier is
 `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##<CustomizationID>::2.1`,

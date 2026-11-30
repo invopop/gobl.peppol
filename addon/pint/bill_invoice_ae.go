@@ -33,14 +33,11 @@ func normalizeInvoiceAE(inv *bill.Invoice) {
 			rate.Amount = rate.Amount.RescaleDown(6)
 		}
 	}
-	deemedSupplyEndpointAE(inv)
-	supplierTINAE(inv.Supplier)
-	setIdentityScopes(inv.Supplier, org.IdentityScopeLegal, org.IdentityScopeTax)
-	setIdentityScopes(inv.Customer, org.IdentityScopeLegal)
+	normalizeEndpointsAE(inv)
+	normalizeIdentitiesAE(inv)
 }
 
 func billInvoiceRulesAE() rules.Def {
-	exemptionCodes := joinCodes(extensionCodesAE(ExtKeyAEExemption))
 	creditDocTypes := []cbc.Code{docTypeCreditNote, docTypeCreditNoteGoodsServices, docTypeSelfBilledCreditNote}
 
 	return rules.When(
@@ -94,12 +91,12 @@ func billInvoiceRulesAE() rules.Def {
 		),
 
 		// AE currency
-		rules.Assert("18", "invoice exchange_rates must have a rate from the invoice currency to AED (IBR-159-AE)",
+		rules.Assert("18", "invoice exchange rates must include a rate from the invoice currency to AED (IBR-159-AE)",
 			currency.CanConvertTo(currency.AED),
 		),
 
 		// AE VAT point date
-		rules.Assert("19", "invoice VAT point date must be before the invoice issue date (IBR-141-AE)",
+		rules.Assert("19", "invoice value date (VAT point date) must be before the issue date (IBR-141-AE)",
 			is.Func("VAT point date before issue date", pointDateBeforeIssueDate),
 		),
 
@@ -135,7 +132,7 @@ func billInvoiceRulesAE() rules.Def {
 							is.Present,
 						),
 						rules.Field("due_dates",
-							rules.Assert("23", "invoice payment due date is required when the amount due is positive, except on credit notes and deemed supplies (IBR-127-AE)",
+							rules.Assert("23", "invoice payment terms due date is required when the amount due is positive, except on credit notes and deemed supplies (IBR-127-AE)",
 								is.Present,
 							),
 						),
@@ -173,7 +170,7 @@ func billInvoiceRulesAE() rules.Def {
 		rules.When(
 			bill.InvoiceTypeIn(bill.InvoiceTypeCreditNote),
 			rules.Field("value_date",
-				rules.Assert("26", "invoice VAT point date must not be set on credit notes (IBR-124-AE)",
+				rules.Assert("26", "invoice value date (VAT point date) must not be set on credit notes (IBR-124-AE)",
 					is.Not(is.Present),
 				),
 			),
@@ -183,7 +180,7 @@ func billInvoiceRulesAE() rules.Def {
 			is.Not(bill.InvoiceTypeIn(bill.InvoiceTypeCreditNote)),
 			rules.Field("tax",
 				rules.Field("ext",
-					rules.Assert("27", fmt.Sprintf("invoice credit note reason (%s) must only be set on credit notes (BTAE-03)", ExtKeyAECreditNoteReason),
+					rules.Assert("27", fmt.Sprintf("invoice tax extension %s must only be set on credit notes (BTAE-03)", ExtKeyAECreditNoteReason),
 						tax.ExtensionsExclude(ExtKeyAECreditNoteReason),
 					),
 				),
@@ -195,7 +192,7 @@ func billInvoiceRulesAE() rules.Def {
 				invoiceExtIn(untdid.ExtKeyDocumentType, docTypeCreditNote, docTypeCreditNoteGoodsServices)),
 			rules.Field("tax",
 				rules.Field("ext",
-					rules.Assert("28", fmt.Sprintf("invoice credit note reason is required in %s (IBR-158-AE)", ExtKeyAECreditNoteReason),
+					rules.Assert("28", fmt.Sprintf("invoice tax extension %s is required on credit notes (IBR-158-AE)", ExtKeyAECreditNoteReason),
 						tax.ExtensionsRequire(ExtKeyAECreditNoteReason),
 					),
 				),
@@ -220,11 +217,11 @@ func billInvoiceRulesAE() rules.Def {
 
 		// AE transaction type
 		rules.When(
-			is.Func("margin scheme", invoiceTransactionType(func(t AETransactionType) bool { return t.MarginScheme })),
+			is.Func("margin scheme", invoiceIsMarginSchemeAE),
 			rules.Field("lines", rules.Each(
 				rules.Field("taxes", rules.Each(
 					rules.Field("ext",
-						rules.Assert("31", "invoice margin scheme lines must be exempt without a UAE exemption reason (IBR-116-AE)",
+						rules.Assert("31", fmt.Sprintf("invoice line taxes on a margin scheme must be exempt, without %s (IBR-116-AE)", ExtKeyAEExemption),
 							is.AllOf(
 								tax.ExtensionsRequire(untdid.ExtKeyTaxCategory),
 								tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt),
@@ -275,124 +272,41 @@ func billInvoiceRulesAE() rules.Def {
 
 		// AE tax extensions and document type list
 		rules.Field("tax",
-			rules.Field("point",
-				rules.Assert("36", "invoice tax point must not be set, as PINT AE uses its element for the billing frequency (IBR-005-AE)",
-					is.Not(is.Present),
-				),
-			),
 			rules.Field("ext",
-				rules.Assert("37", fmt.Sprintf("invoice document type must be %s (ibr-cl-01)", joinCodes(docTypesAE)),
+				rules.Assert("36", fmt.Sprintf("invoice document type must be %s (ibr-cl-01)", joinCodes(docTypesAE)),
 					tax.ExtensionsHasCodes(untdid.ExtKeyDocumentType, docTypesAE...),
 				),
-				rules.Assert("38", fmt.Sprintf("invoice transaction type (%s) must be an 8-digit binary string (IBR-154-AE)", ExtKeyAETransactionType),
+				rules.Assert("37", fmt.Sprintf("invoice tax extension %s must be an 8-digit binary string (IBR-154-AE)", ExtKeyAETransactionType),
 					tax.ExtensionHasValidCode(ExtKeyAETransactionType),
 				),
-				rules.Assert("39", fmt.Sprintf("invoice credit note reason (%s) must be from the Reasons for credit note code list (IBR-001-AE)", ExtKeyAECreditNoteReason),
+				rules.Assert("38", fmt.Sprintf("invoice tax extension %s must be from the Reasons for credit note code list (IBR-001-AE)", ExtKeyAECreditNoteReason),
 					tax.ExtensionHasValidCode(ExtKeyAECreditNoteReason),
 				),
 			),
 		),
 
-		// AE exempt VAT reason (not applicable to margin scheme invoices, whose exempt lines export as category N)
-		rules.When(
-			is.Not(is.Func("margin scheme", invoiceTransactionType(func(t AETransactionType) bool { return t.MarginScheme }))),
-			rules.Field("lines", rules.Each(
-				rules.Field("taxes", rules.Each(
-					rules.Field("ext",
-						rules.When(
-							is.AllOf(
-								tax.ExtensionsRequire(untdid.ExtKeyTaxCategory),
-								tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt),
-							),
-							rules.Assert("40", fmt.Sprintf("exempt VAT line needs a %s reason: %s (IBR-167-AE, IBR-168-AE, IBR-169-AE)", ExtKeyAEExemption, exemptionCodes),
-								tax.ExtensionsRequire(ExtKeyAEExemption),
-							),
-						),
-					),
-				)),
-			)),
-			rules.Field("discounts", rules.Each(
-				rules.Field("taxes", rules.Each(
-					rules.Field("ext",
-						rules.When(
-							is.AllOf(
-								tax.ExtensionsRequire(untdid.ExtKeyTaxCategory),
-								tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt),
-							),
-							rules.Assert("41", fmt.Sprintf("exempt VAT discount needs a %s reason: %s (IBR-167-AE, IBR-168-AE, IBR-169-AE)", ExtKeyAEExemption, exemptionCodes),
-								tax.ExtensionsRequire(ExtKeyAEExemption),
-							),
-						),
-					),
-				)),
-			)),
-			rules.Field("charges", rules.Each(
-				rules.Field("taxes", rules.Each(
-					rules.Field("ext",
-						rules.When(
-							is.AllOf(
-								tax.ExtensionsRequire(untdid.ExtKeyTaxCategory),
-								tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt),
-							),
-							rules.Assert("42", fmt.Sprintf("exempt VAT charge needs a %s reason: %s (IBR-167-AE, IBR-168-AE, IBR-169-AE)", ExtKeyAEExemption, exemptionCodes),
-								tax.ExtensionsRequire(ExtKeyAEExemption),
-							),
-						),
-					),
-				)),
-			)),
-		),
-
-		// TRN identities are only for the beneficiary and principal; a party's own TRN is its tax ID.
-		rules.Field("supplier",
-			rules.Field("identities", rules.Each(
-				rules.Assert("43", fmt.Sprintf("supplier identity can't be of type %s: the supplier's TRN goes in supplier.tax_id", ae.IdentityTypeTRN),
-					is.Not(org.IdentityTypeIn(ae.IdentityTypeTRN)),
-				),
-			)),
-		),
-		rules.Field("customer",
-			rules.Field("identities", rules.Each(
-				rules.Assert("44", fmt.Sprintf("customer identity can't be of type %s: the customer's TRN goes in customer.tax_id", ae.IdentityTypeTRN),
-					is.Not(org.IdentityTypeIn(ae.IdentityTypeTRN)),
-				),
-			)),
-		),
+		// Beneficiary and principal IDs are typed so the AE regime checks them.
 		rules.Field("ordering",
 			rules.Field("buyer",
 				rules.Field("identities", rules.Each(
-					rules.Assert("45", fmt.Sprintf("beneficiary ID in ordering.buyer.identities must be of type %s (BTAE-01)", joinCodes(beneficiaryIdentityTypesAE)),
+					rules.Assert("39", fmt.Sprintf("invoice ordering buyer identity must be of type %s (BTAE-01)", joinCodes(beneficiaryIdentityTypesAE)),
 						org.IdentityTypeIn(beneficiaryIdentityTypesAE...),
 					),
 				)),
 			),
 			rules.Field("seller",
 				rules.Field("identities", rules.Each(
-					rules.Assert("46", fmt.Sprintf("principal ID in ordering.seller.identities must be of type %s (BTAE-14)", ae.IdentityTypeTRN),
+					rules.Assert("40", fmt.Sprintf("invoice ordering seller identity must be of type %s (BTAE-14)", ae.IdentityTypeTRN),
 						org.IdentityTypeIn(ae.IdentityTypeTRN),
 					),
 				)),
 			),
 		),
-		rules.Field("delivery",
-			rules.Field("receiver",
-				rules.Field("identities", rules.Each(
-					rules.Assert("47", fmt.Sprintf("delivery receiver identity can't be of type %s: the receiver's TRN goes in delivery.receiver.tax_id", ae.IdentityTypeTRN),
-						is.Not(org.IdentityTypeIn(ae.IdentityTypeTRN)),
-					),
-				)),
-			),
-		),
-		rules.Field("payment",
-			rules.Field("payee",
-				rules.Field("identities", rules.Each(
-					rules.Assert("48", fmt.Sprintf("payment.payee identity can't be of type %s", ae.IdentityTypeTRN),
-						is.Not(org.IdentityTypeIn(ae.IdentityTypeTRN)),
-					),
-				)),
-			),
-		),
 	)
+}
+
+func invoiceIsMarginSchemeAE(val any) bool {
+	return invoiceTransactionType(func(t AETransactionType) bool { return t.MarginScheme })(val)
 }
 
 func invoiceExtIn(key cbc.Key, codes ...cbc.Code) func(any) bool {
