@@ -4,7 +4,7 @@
 		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a2",
 		"dig": {
 			"alg": "sha256",
-			"val": "2deaedae37d848713803cda87397887567b8b60e0a1f9da4c5caeef58a4a2341"
+			"val": "d7c4837a1251b3807fcb7b33fa9e2e09b9280039d355e9893be04fd521854003"
 		},
 		"from": "iso6523-actorid-upis::0235:112345678900003",
 		"to": "iso6523-actorid-upis::0235:112345679000003"
@@ -32,8 +32,7 @@
 		"tax": {
 			"rounding": "currency",
 			"ext": {
-				"pint-ae-beneficiary-id": "189098765401003",
-				"pint-ae-transaction-type": "10001010",
+				"peppol-pint-ae-transaction-type": "10001010",
 				"untdid-document-type": "380"
 			},
 			"notes": [
@@ -204,7 +203,7 @@
 					"unit": "piece",
 					"origin": "AE",
 					"ext": {
-						"pint-ae-item-type": "G",
+						"peppol-pint-ae-item-type": "G",
 						"untdid-unit": "H87"
 					}
 				},
@@ -266,7 +265,7 @@
 					"unit": "piece",
 					"origin": "AE",
 					"ext": {
-						"pint-ae-item-type": "G",
+						"peppol-pint-ae-item-type": "G",
 						"untdid-unit": "H87"
 					}
 				},
@@ -296,7 +295,7 @@
 						"cat": "VAT",
 						"key": "exempt",
 						"ext": {
-							"pint-ae-exemption": "DL8.46.2",
+							"peppol-pint-ae-exemption": "DL8.46.2",
 							"untdid-tax-category": "E"
 						}
 					}
@@ -339,7 +338,7 @@
 					"unit": "piece",
 					"origin": "AE",
 					"ext": {
-						"pint-ae-item-type": "G",
+						"peppol-pint-ae-item-type": "G",
 						"untdid-unit": "H87"
 					}
 				},
@@ -418,8 +417,8 @@
 					"unit": "piece",
 					"origin": "AE",
 					"ext": {
-						"pint-ae-goods-type": "DL8.48.3.1",
-						"pint-ae-item-type": "G",
+						"peppol-pint-ae-goods-type": "DL8.48.3.1",
+						"peppol-pint-ae-item-type": "G",
 						"untdid-unit": "H87"
 					}
 				},
@@ -493,7 +492,7 @@
 					"unit": "piece",
 					"origin": "AE",
 					"ext": {
-						"pint-ae-item-type": "G",
+						"peppol-pint-ae-item-type": "G",
 						"untdid-unit": "H87"
 					}
 				},
@@ -602,6 +601,13 @@
 			"period": {
 				"start": "2025-01-30",
 				"end": "2025-01-30"
+			},
+			"buyer": {
+				"identities": [
+					{
+						"code": "189098765401003"
+					}
+				]
 			},
 			"seller": {
 				"name": "Seller Tax Representative Party Name",
@@ -757,7 +763,7 @@
 							{
 								"key": "exempt",
 								"ext": {
-									"pint-ae-exemption": "DL8.46.2",
+									"peppol-pint-ae-exemption": "DL8.46.2",
 									"untdid-tax-category": "E"
 								},
 								"base": "3900.00",

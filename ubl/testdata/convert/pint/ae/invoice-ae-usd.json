@@ -4,7 +4,7 @@
 		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a2",
 		"dig": {
 			"alg": "sha256",
-			"val": "f511f24358463a0a4bdc47c21f7bad35f4d739d8c08d5006e94627b30f634480"
+			"val": "6a513bebc4ea8eb49ef7284be63d5b970e59fecc05224a3fd82b7ace6bbc625b"
 		},
 		"from": "iso6523-actorid-upis::0235:1357902467",
 		"to": "iso6523-actorid-upis::0235:1345678906"
@@ -31,7 +31,7 @@
 		],
 		"tax": {
 			"ext": {
-				"pint-ae-transaction-type": "00000000",
+				"peppol-pint-ae-transaction-type": "00000000",
 				"untdid-document-type": "380"
 			}
 		},
@@ -116,7 +116,7 @@
 					"price": "10.00",
 					"unit": "one",
 					"ext": {
-						"pint-ae-item-type": "B"
+						"peppol-pint-ae-item-type": "B"
 					}
 				},
 				"sum": "1000.00",
@@ -148,7 +148,7 @@
 					"price": "250.00",
 					"unit": "one",
 					"ext": {
-						"pint-ae-item-type": "G"
+						"peppol-pint-ae-item-type": "G"
 					}
 				},
 				"sum": "500.00",
@@ -180,7 +180,7 @@
 					"price": "120.00",
 					"unit": "one",
 					"ext": {
-						"pint-ae-item-type": "S"
+						"peppol-pint-ae-item-type": "S"
 					}
 				},
 				"sum": "120.00",
@@ -189,7 +189,7 @@
 						"cat": "VAT",
 						"key": "exempt",
 						"ext": {
-							"pint-ae-exemption": "DL8.46.3",
+							"peppol-pint-ae-exemption": "DL8.46.3",
 							"untdid-tax-category": "E"
 						}
 					}
@@ -218,8 +218,8 @@
 					"price": "33.33",
 					"unit": "one",
 					"ext": {
-						"pint-ae-goods-type": "DL8.48.8.2",
-						"pint-ae-item-type": "G"
+						"peppol-pint-ae-goods-type": "DL8.48.8.2",
+						"peppol-pint-ae-item-type": "G"
 					}
 				},
 				"sum": "99.99",
@@ -287,7 +287,7 @@
 							{
 								"key": "exempt",
 								"ext": {
-									"pint-ae-exemption": "DL8.46.3",
+									"peppol-pint-ae-exemption": "DL8.46.3",
 									"untdid-tax-category": "E"
 								},
 								"base": "120.00",

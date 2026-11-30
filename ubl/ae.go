@@ -203,12 +203,49 @@ func exportAEUUID(out *goblubl.Invoice, inv *bill.Invoice) {
 
 func exportAETransactionType(out *goblubl.Invoice, inv *bill.Invoice) {
 	out.ProfileExecutionID = inv.Tax.GetExt(pint.ExtKeyAETransactionType).String()
-	if id := inv.Tax.GetExt(pint.ExtKeyAEBeneficiaryID); id != "" {
-		out.BuyerCustomerParty = &goblubl.CustomerParty{Party: identifiedParty(id)}
+	if inv.Ordering == nil {
+		return
 	}
-	if id := inv.Tax.GetExt(pint.ExtKeyAEPrincipalID); id != "" {
-		out.SellerSupplierParty = &goblubl.SupplierParty{Party: identifiedParty(id)}
+	if inv.Ordering.Buyer != nil {
+		if p := identitiesParty(inv.Ordering.Buyer.Identities); p != nil {
+			out.BuyerCustomerParty = &goblubl.CustomerParty{Party: p}
+		}
 	}
+	// Without the flag, ordering.seller is only the tax representative, written by gobl.ubl.
+	if inv.Ordering.Seller != nil && pint.ParseAETransactionType(inv.Tax.GetExt(pint.ExtKeyAETransactionType)).DisclosedAgent {
+		if p := identitiesParty(inv.Ordering.Seller.Identities); p != nil {
+			out.SellerSupplierParty = &goblubl.SupplierParty{Party: p}
+			if out.TaxRepresentativeParty != nil {
+				out.TaxRepresentativeParty.PartyIdentification = nil
+				if isEmptyUBLParty(out.TaxRepresentativeParty) {
+					out.TaxRepresentativeParty = nil
+				}
+			}
+		}
+	}
+}
+
+// identitiesParty writes every identity code, so none is lost when there's more than one.
+func identitiesParty(ids []*org.Identity) *goblubl.Party {
+	p := new(goblubl.Party)
+	for _, id := range ids {
+		if id != nil && id.Code != "" {
+			p.PartyIdentification = append(p.PartyIdentification, goblubl.Identification{ID: &goblubl.IDType{Value: id.Code.String()}})
+		}
+	}
+	if len(p.PartyIdentification) == 0 {
+		return nil
+	}
+	return p
+}
+
+func isEmptyUBLParty(p *goblubl.Party) bool {
+	return p.PartyName == nil &&
+		p.PostalAddress == nil &&
+		len(p.PartyTaxScheme) == 0 &&
+		p.PartyLegalEntity == nil &&
+		p.EndpointID == nil &&
+		p.Contact == nil
 }
 
 func importAEUUID(in *goblubl.Invoice, inv *bill.Invoice) {
@@ -350,7 +387,7 @@ func importAEChargeExemptions(in *goblubl.Invoice, inv *bill.Invoice) {
 	}
 }
 
-// Keeps UAE exemptions strictly under pint-ae-exemption rather than cef-vatex.
+// Keeps UAE exemptions strictly under peppol-pint-ae-exemption rather than cef-vatex.
 func clearAECEFVATEX(inv *bill.Invoice) {
 	clearSet := func(set tax.Set) {
 		for _, c := range set {
@@ -392,11 +429,40 @@ func identifiedParty(id cbc.Code) *goblubl.Party {
 func importAETransactionType(in *goblubl.Invoice, inv *bill.Invoice) {
 	setAEExt(inv, pint.ExtKeyAETransactionType, cbc.Code(strings.TrimSpace(in.ProfileExecutionID)))
 	if in.BuyerCustomerParty != nil {
-		setAEExt(inv, pint.ExtKeyAEBeneficiaryID, partyIdentificationID(in.BuyerCustomerParty.Party))
+		if ids := partyIdentities(in.BuyerCustomerParty.Party); len(ids) > 0 {
+			if inv.Ordering == nil {
+				inv.Ordering = new(bill.Ordering)
+			}
+			if inv.Ordering.Buyer == nil {
+				inv.Ordering.Buyer = new(org.Party)
+			}
+			inv.Ordering.Buyer.Identities = append(inv.Ordering.Buyer.Identities, ids...)
+		}
 	}
 	if in.SellerSupplierParty != nil {
-		setAEExt(inv, pint.ExtKeyAEPrincipalID, partyIdentificationID(in.SellerSupplierParty.Party))
+		if ids := partyIdentities(in.SellerSupplierParty.Party); len(ids) > 0 {
+			if inv.Ordering == nil {
+				inv.Ordering = new(bill.Ordering)
+			}
+			if inv.Ordering.Seller == nil {
+				inv.Ordering.Seller = new(org.Party)
+			}
+			inv.Ordering.Seller.Identities = append(ids, inv.Ordering.Seller.Identities...)
+		}
 	}
+}
+
+func partyIdentities(p *goblubl.Party) []*org.Identity {
+	if p == nil {
+		return nil
+	}
+	var ids []*org.Identity
+	for _, pi := range p.PartyIdentification {
+		if pi.ID != nil && strings.TrimSpace(pi.ID.Value) != "" {
+			ids = append(ids, &org.Identity{Code: cbc.Code(strings.TrimSpace(pi.ID.Value))})
+		}
+	}
+	return ids
 }
 
 func partyIdentificationID(p *goblubl.Party) cbc.Code {

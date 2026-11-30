@@ -5,7 +5,7 @@ $addons:
 uuid: "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a7"
 currency: "AED"
 issue_date: "2025-01-30"
-series: "AE-EX"
+series: "AE-EXM"
 code: "001"
 
 tax:
@@ -52,14 +52,14 @@ lines:
   - quantity: "1"
     item:
       key: "services"
-      name: "Margin-Free Financing Fee"
+      name: "Financing Fee"
       description: "Exempt financial service under Article 46(1)"
       price: "5000.00"
     taxes:
       - cat: VAT
         key: exempt
         ext:
-          pint-ae-exemption: "DL8.46.1"
+          peppol-pint-ae-exemption: "DL8.46.1"
 
 payment:
   terms:

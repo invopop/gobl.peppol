@@ -4,7 +4,7 @@
 		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a2",
 		"dig": {
 			"alg": "sha256",
-			"val": "ee33d792af741eab45976baf963070ac43bd41d9cb0fc5a79cfcb11acae50acd"
+			"val": "03e5ec81ce764e6d9a99c296a82d0a1d7febdc3e0fbd94f78201410ff5b3741a"
 		},
 		"from": "iso6523-actorid-upis::0235:1357902467",
 		"to": "iso6523-actorid-upis::0235:1345678906"
@@ -24,7 +24,7 @@
 		"currency": "AED",
 		"tax": {
 			"ext": {
-				"pint-ae-transaction-type": "00000000",
+				"peppol-pint-ae-transaction-type": "00000000",
 				"untdid-document-type": "380"
 			},
 			"notes": [
@@ -137,7 +137,7 @@
 						"cat": "VAT",
 						"key": "exempt",
 						"ext": {
-							"pint-ae-exemption": "DL8.46.1",
+							"peppol-pint-ae-exemption": "DL8.46.1",
 							"untdid-tax-category": "E"
 						}
 					}
@@ -159,7 +159,7 @@
 						"cat": "VAT",
 						"key": "exempt",
 						"ext": {
-							"pint-ae-exemption": "DL8.46.2",
+							"peppol-pint-ae-exemption": "DL8.46.2",
 							"untdid-tax-category": "E"
 						}
 					}
@@ -177,7 +177,7 @@
 						"cat": "VAT",
 						"key": "exempt",
 						"ext": {
-							"pint-ae-exemption": "DL8.46.1",
+							"peppol-pint-ae-exemption": "DL8.46.1",
 							"untdid-tax-category": "E"
 						}
 					}
@@ -249,7 +249,7 @@
 							{
 								"key": "exempt",
 								"ext": {
-									"pint-ae-exemption": "DL8.46.1",
+									"peppol-pint-ae-exemption": "DL8.46.1",
 									"untdid-tax-category": "E"
 								},
 								"base": "180.00",
@@ -258,7 +258,7 @@
 							{
 								"key": "exempt",
 								"ext": {
-									"pint-ae-exemption": "DL8.46.2",
+									"peppol-pint-ae-exemption": "DL8.46.2",
 									"untdid-tax-category": "E"
 								},
 								"base": "300.00",

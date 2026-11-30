@@ -14,7 +14,7 @@ code: "001"
 
 tax:
   ext:
-    pint-ae-transaction-type: "00000001"
+    peppol-pint-ae-transaction-type: "00000001"
 
 supplier:
   name: "Supplier Legal Name"

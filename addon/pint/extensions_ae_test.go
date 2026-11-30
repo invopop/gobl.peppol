@@ -18,12 +18,11 @@ func TestAddonExtensions(t *testing.T) {
 	keys := []cbc.Key{
 		pint.ExtKeyAETransactionType,
 		pint.ExtKeyAECreditNoteReason,
-		pint.ExtKeyAEBeneficiaryID,
-		pint.ExtKeyAEPrincipalID,
 		pint.ExtKeyAEExemption,
 		pint.ExtKeyAEGoodsType,
 		pint.ExtKeyAEItemType,
 	}
+	assert.Len(t, ad.Extensions, len(keys))
 
 	aeExts := tax.FilterExtensionDefs(nil, []cbc.Code{"AE"})
 	auExts := tax.FilterExtensionDefs([]cbc.Key{pint.V1}, []cbc.Code{"AU"})

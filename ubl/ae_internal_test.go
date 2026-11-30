@@ -233,26 +233,88 @@ func TestSetIdentityTypeAE(t *testing.T) {
 }
 
 func TestExportAETransactionType(t *testing.T) {
-	t.Run("writes beneficiary and principal IDs even without flags", func(t *testing.T) {
-		out := new(goblubl.Invoice)
+	t.Run("writes beneficiary and principal IDs from ordering identities and drops empty TaxRepresentativeParty", func(t *testing.T) {
+		seller := &org.Party{Identities: []*org.Identity{{Code: "155667745601003"}}}
+		out := &goblubl.Invoice{
+			TaxRepresentativeParty: goblubl.NewParty(seller),
+		}
 		inv := &bill.Invoice{
 			Tax: &bill.Tax{Ext: tax.ExtensionsOf(cbc.CodeMap{
-				pint.ExtKeyAETransactionType: "00000000",
-				pint.ExtKeyAEBeneficiaryID:   "189098765401003",
-				pint.ExtKeyAEPrincipalID:     "155667745601003",
+				pint.ExtKeyAETransactionType: "10000100",
 			})},
+			Ordering: &bill.Ordering{
+				Buyer:  &org.Party{Identities: []*org.Identity{{Code: "189098765401003"}}},
+				Seller: seller,
+			},
 		}
 		exportAETransactionType(out, inv)
-		assert.Equal(t, "00000000", out.ProfileExecutionID)
+		assert.Equal(t, "10000100", out.ProfileExecutionID)
 		require.NotNil(t, out.BuyerCustomerParty)
 		assert.Equal(t, "189098765401003", out.BuyerCustomerParty.Party.PartyIdentification[0].ID.Value)
 		require.NotNil(t, out.SellerSupplierParty)
 		assert.Equal(t, "155667745601003", out.SellerSupplierParty.Party.PartyIdentification[0].ID.Value)
+		assert.Nil(t, out.TaxRepresentativeParty)
 	})
+
+	t.Run("preserves TaxRepresentativeParty alongside disclosed agent SellerSupplierParty on round-trip", func(t *testing.T) {
+		seller := &org.Party{
+			Name:       "UAE Tax Rep LLC",
+			TaxID:      &tax.Identity{Country: "AE", Code: "199999999900003"},
+			Addresses:  []*org.Address{{Street: "Sheikh Zayed Road", Locality: "Dubai", Region: "DXB", Country: "AE"}},
+			Identities: []*org.Identity{{Code: "155667745601003"}},
+		}
+		out := &goblubl.Invoice{
+			TaxRepresentativeParty: goblubl.NewParty(seller),
+		}
+		inv := &bill.Invoice{
+			Tax: &bill.Tax{Ext: tax.ExtensionsOf(cbc.CodeMap{
+				pint.ExtKeyAETransactionType: "00000100",
+			})},
+			Ordering: &bill.Ordering{Seller: seller},
+		}
+
+		exportAETransactionType(out, inv)
+		require.NotNil(t, out.SellerSupplierParty)
+		assert.Equal(t, "155667745601003", out.SellerSupplierParty.Party.PartyIdentification[0].ID.Value)
+		require.NotNil(t, out.TaxRepresentativeParty)
+		assert.Nil(t, out.TaxRepresentativeParty.PartyIdentification)
+		require.NotNil(t, out.TaxRepresentativeParty.PartyName)
+		assert.Equal(t, "UAE Tax Rep LLC", out.TaxRepresentativeParty.PartyName.Name)
+
+		// Import back onto an invoice whose Ordering.Seller already carries the parsed TaxRepresentativeParty.
+		roundTrip := &bill.Invoice{
+			Ordering: &bill.Ordering{
+				Seller: goblubl.ParseParty(out.TaxRepresentativeParty),
+			},
+		}
+		importAETransactionType(out, roundTrip)
+		require.NotNil(t, roundTrip.Ordering)
+		require.NotNil(t, roundTrip.Ordering.Seller)
+		assert.Equal(t, "UAE Tax Rep LLC", roundTrip.Ordering.Seller.Name)
+		require.NotNil(t, roundTrip.Ordering.Seller.TaxID)
+		assert.Equal(t, cbc.Code("AE199999999900003"), roundTrip.Ordering.Seller.TaxID.Code)
+		require.Len(t, roundTrip.Ordering.Seller.Identities, 1)
+		assert.Equal(t, cbc.Code("155667745601003"), roundTrip.Ordering.Seller.Identities[0].Code)
+	})
+
+	t.Run("leaves the tax representative alone without the disclosed agent flag", func(t *testing.T) {
+		seller := &org.Party{Name: "UAE Tax Rep LLC", Identities: []*org.Identity{{Code: "REP-1"}}}
+		out := &goblubl.Invoice{TaxRepresentativeParty: goblubl.NewParty(seller)}
+		inv := &bill.Invoice{
+			Tax:      &bill.Tax{Ext: tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAETransactionType: "00000000"})},
+			Ordering: &bill.Ordering{Seller: seller},
+		}
+		exportAETransactionType(out, inv)
+		assert.Nil(t, out.SellerSupplierParty)
+		require.NotNil(t, out.TaxRepresentativeParty)
+		require.Len(t, out.TaxRepresentativeParty.PartyIdentification, 1)
+		assert.Equal(t, "REP-1", out.TaxRepresentativeParty.PartyIdentification[0].ID.Value)
+	})
+
 }
 
 func TestImportAETransactionType(t *testing.T) {
-	t.Run("reads transaction type, beneficiary and principal IDs into tax extensions", func(t *testing.T) {
+	t.Run("reads transaction type into tax ext and beneficiary/principal IDs into ordering identities", func(t *testing.T) {
 		inv := new(bill.Invoice)
 		in := &goblubl.Invoice{
 			ProfileExecutionID:  "10000100",
@@ -262,8 +324,13 @@ func TestImportAETransactionType(t *testing.T) {
 		importAETransactionType(in, inv)
 		require.NotNil(t, inv.Tax)
 		assert.Equal(t, cbc.Code("10000100"), inv.Tax.GetExt(pint.ExtKeyAETransactionType))
-		assert.Equal(t, cbc.Code("189098765401003"), inv.Tax.GetExt(pint.ExtKeyAEBeneficiaryID))
-		assert.Equal(t, cbc.Code("155667745601003"), inv.Tax.GetExt(pint.ExtKeyAEPrincipalID))
+		require.NotNil(t, inv.Ordering)
+		require.NotNil(t, inv.Ordering.Buyer)
+		require.Len(t, inv.Ordering.Buyer.Identities, 1)
+		assert.Equal(t, cbc.Code("189098765401003"), inv.Ordering.Buyer.Identities[0].Code)
+		require.NotNil(t, inv.Ordering.Seller)
+		require.Len(t, inv.Ordering.Seller.Identities, 1)
+		assert.Equal(t, cbc.Code("155667745601003"), inv.Ordering.Seller.Identities[0].Code)
 		assert.Empty(t, inv.Tags.List)
 	})
 
@@ -271,6 +338,7 @@ func TestImportAETransactionType(t *testing.T) {
 		inv := new(bill.Invoice)
 		importAETransactionType(&goblubl.Invoice{BuyerCustomerParty: &goblubl.CustomerParty{}}, inv)
 		assert.Nil(t, inv.Tax)
+		assert.Nil(t, inv.Ordering)
 		assert.Empty(t, inv.Tags.List)
 	})
 }
@@ -375,7 +443,7 @@ func TestImportAEMarginScheme(t *testing.T) {
 }
 
 func TestAECreditNoteReason(t *testing.T) {
-	t.Run("exports from and imports into pint-ae-credit-note-reason without modifying tags or preceding", func(t *testing.T) {
+	t.Run("exports from and imports into peppol-pint-ae-credit-note-reason without modifying tags or preceding", func(t *testing.T) {
 		for _, code := range []cbc.Code{pint.AECreditNoteReasonVolumeDiscount, "DL8.61.1.E"} {
 			out := &goblubl.Invoice{CreditNoteTypeCode: &goblubl.IDType{Value: "381"}}
 			exportAECreditNoteReason(out, &bill.Invoice{
@@ -514,7 +582,7 @@ func TestAELineIdentitiesAndItemType(t *testing.T) {
 		assert.Equal(t, "8471", (*line.Item.CommodityClassification)[0].ItemClassificationCode.Value)
 	})
 
-	t.Run("import converts HS label to key hsn and restores pint-ae-item-type and item key", func(t *testing.T) {
+	t.Run("import converts HS label to key hsn and restores peppol-pint-ae-item-type and item key", func(t *testing.T) {
 		for _, tc := range []struct {
 			code    string
 			wantKey cbc.Key

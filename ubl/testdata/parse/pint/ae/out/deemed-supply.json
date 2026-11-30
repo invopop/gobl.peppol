@@ -4,7 +4,7 @@
 		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a2",
 		"dig": {
 			"alg": "sha256",
-			"val": "f4ca6b8461462e6b8eb99fbd2d30db1003fcaa5b13b198e04984513527f6c12c"
+			"val": "fe2099d36b1ce9b1da3da700050dc8f60ae3983ddb7a23d69cb3b3914f332091"
 		},
 		"from": "iso6523-actorid-upis::0235:1246801357",
 		"to": "iso6523-actorid-upis::0235:9900000097"
@@ -24,7 +24,7 @@
 		"tax": {
 			"rounding": "currency",
 			"ext": {
-				"pint-ae-transaction-type": "01000000",
+				"peppol-pint-ae-transaction-type": "01000000",
 				"untdid-document-type": "380"
 			}
 		},
@@ -161,7 +161,7 @@
 					"price": "140.00",
 					"unit": "piece",
 					"ext": {
-						"pint-ae-item-type": "G",
+						"peppol-pint-ae-item-type": "G",
 						"untdid-unit": "H87"
 					}
 				},

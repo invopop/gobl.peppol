@@ -10,7 +10,7 @@ code: "001"
 
 tax:
   ext:
-    pint-ae-transaction-type: "00100000"
+    peppol-pint-ae-transaction-type: "00100000"
   notes:
     - cat: VAT
       key: exempt

@@ -4,7 +4,7 @@
 		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
 		"dig": {
 			"alg": "sha256",
-			"val": "9a04f1e769c824807e918019d97fffd474887d53abeab75e3090a79671a0b37f"
+			"val": "e52f53abdd8f73755b96f93323f8cb399ae50f0c827052495d09a61ae729fdcd"
 		},
 		"from": "iso6523-actorid-upis::0235:1357902467",
 		"to": "iso6523-actorid-upis::0235:1345678906"
@@ -18,13 +18,13 @@
 		],
 		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a7",
 		"type": "standard",
-		"series": "AE-EX",
+		"series": "AE-EXM",
 		"code": "001",
 		"issue_date": "2025-01-30",
 		"currency": "AED",
 		"tax": {
 			"ext": {
-				"pint-ae-transaction-type": "00000000",
+				"peppol-pint-ae-transaction-type": "00000000",
 				"untdid-document-type": "480"
 			},
 			"notes": [
@@ -105,12 +105,12 @@
 				"quantity": "1",
 				"item": {
 					"key": "services",
-					"name": "Margin-Free Financing Fee",
+					"name": "Financing Fee",
 					"description": "Exempt financial service under Article 46(1)",
 					"price": "5000.00",
 					"unit": "one",
 					"ext": {
-						"pint-ae-item-type": "S"
+						"peppol-pint-ae-item-type": "S"
 					}
 				},
 				"sum": "5000.00",
@@ -119,7 +119,7 @@
 						"cat": "VAT",
 						"key": "exempt",
 						"ext": {
-							"pint-ae-exemption": "DL8.46.1",
+							"peppol-pint-ae-exemption": "DL8.46.1",
 							"untdid-tax-category": "E"
 						}
 					}
@@ -162,7 +162,7 @@
 							{
 								"key": "exempt",
 								"ext": {
-									"pint-ae-exemption": "DL8.46.1",
+									"peppol-pint-ae-exemption": "DL8.46.1",
 									"untdid-tax-category": "E"
 								},
 								"base": "5000.00",

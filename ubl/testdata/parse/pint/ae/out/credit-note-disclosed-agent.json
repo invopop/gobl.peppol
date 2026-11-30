@@ -4,7 +4,7 @@
 		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a2",
 		"dig": {
 			"alg": "sha256",
-			"val": "92ba048646c0c7bbdf100862c4c02310fbf1e3ede7b2f071e699b819b0f3778c"
+			"val": "ecfc6cef6f07203d96454f430229f0bb460f232ae884dd91800807f57bdf8441"
 		},
 		"from": "iso6523-actorid-upis::0235:1987654321",
 		"to": "iso6523-actorid-upis::0235:1345678901"
@@ -31,9 +31,8 @@
 		"tax": {
 			"rounding": "currency",
 			"ext": {
-				"pint-ae-credit-note-reason": "DL8.61.1.E",
-				"pint-ae-principal-id": "155667745601003",
-				"pint-ae-transaction-type": "00000100",
+				"peppol-pint-ae-credit-note-reason": "DL8.61.1.E",
+				"peppol-pint-ae-transaction-type": "00000100",
 				"untdid-document-type": "381"
 			}
 		},
@@ -184,7 +183,7 @@
 					"unit": "piece",
 					"origin": "AE",
 					"ext": {
-						"pint-ae-item-type": "G",
+						"peppol-pint-ae-item-type": "G",
 						"untdid-unit": "H87"
 					}
 				},
@@ -275,6 +274,13 @@
 			"period": {
 				"start": "2025-01-31",
 				"end": "2025-02-07"
+			},
+			"seller": {
+				"identities": [
+					{
+						"code": "155667745601003"
+					}
+				]
 			},
 			"purchases": [
 				{

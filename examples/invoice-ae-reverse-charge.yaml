@@ -55,7 +55,7 @@ lines:
         - key: "gtin"
           code: "4006381333931"
       ext:
-        pint-ae-goods-type: "DL8.48.8.1"
+        peppol-pint-ae-goods-type: "DL8.48.8.1"
     taxes:
       - cat: VAT
         key: reverse-charge

@@ -77,7 +77,7 @@ lines:
         - label: "SAC"
           code: "998713"
       ext:
-        pint-ae-item-type: "B"
+        peppol-pint-ae-item-type: "B"
     taxes:
       - cat: VAT
         key: standard

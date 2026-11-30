@@ -4,7 +4,7 @@
 		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
 		"dig": {
 			"alg": "sha256",
-			"val": "1200d180c1f7214bee9235ada0f6c3749853468c83e59a3f0baa52e7ea1f2586"
+			"val": "3cd72901d048ea43d3f3cb1b403eb20064d2ca95b1c996b25bbe97fff51f84d2"
 		},
 		"from": "iso6523-actorid-upis::0235:1357902467",
 		"to": "iso6523-actorid-upis::0235:1345678906"
@@ -32,8 +32,8 @@
 		],
 		"tax": {
 			"ext": {
-				"pint-ae-credit-note-reason": "DL8.61.1.D",
-				"pint-ae-transaction-type": "00000000",
+				"peppol-pint-ae-credit-note-reason": "DL8.61.1.D",
+				"peppol-pint-ae-transaction-type": "00000000",
 				"untdid-document-type": "381"
 			}
 		},
@@ -115,7 +115,7 @@
 					"price": "3500.00",
 					"unit": "one",
 					"ext": {
-						"pint-ae-item-type": "G"
+						"peppol-pint-ae-item-type": "G"
 					}
 				},
 				"sum": "7000.00",

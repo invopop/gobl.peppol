@@ -4,7 +4,7 @@
 		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
 		"dig": {
 			"alg": "sha256",
-			"val": "8038664fdcc57f05d95d1f40d660cc210c4d2031bfa852e9ae55e41596cf5153"
+			"val": "a4e706f916fd0c4484e5c0f7652894780e766852a60dffe66fae56feaacea9e1"
 		},
 		"from": "iso6523-actorid-upis::0235:1357902467",
 		"to": "iso6523-actorid-upis::0235:9900000099"
@@ -31,7 +31,7 @@
 		],
 		"tax": {
 			"ext": {
-				"pint-ae-transaction-type": "00000001",
+				"peppol-pint-ae-transaction-type": "00000001",
 				"untdid-document-type": "380"
 			}
 		},
@@ -107,7 +107,7 @@
 					"price": "200.00",
 					"unit": "one",
 					"ext": {
-						"pint-ae-item-type": "G"
+						"peppol-pint-ae-item-type": "G"
 					}
 				},
 				"sum": "5000.00",

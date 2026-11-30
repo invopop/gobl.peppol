@@ -59,7 +59,7 @@ See the [`examples`](./examples) directory for complete invoices.
 
 UAE documents with the PINT addon are modelled as usual in GOBL, plus:
 
-- **Transaction type** (BTAE-02): set directly in the `pint-ae-transaction-type`
+- **Transaction type** (BTAE-02): set directly in the `peppol-pint-ae-transaction-type`
   extension on `tax.ext` as 8 binary flags (in order: free trade zone, deemed
   supply, profit margin scheme, summary invoice, continuous supply, disclosed
   agent billing, e-commerce, and exports). Defaults to `00000000` when unset.
@@ -77,7 +77,7 @@ UAE documents with the PINT addon are modelled as usual in GOBL, plus:
 - **Emirates**: UAE addresses need the emirate code as the `region`: `AUH`,
   `DXB`, `SHJ`, `UAQ`, `FUJ`, `AJM` or `RAK`.
 - **Items**: every line item needs a `description`. Item type (`BTAE-13`) is
-  held in `pint-ae-item-type` (`G`, `S`, or `B`) and derived automatically from
+  held in `peppol-pint-ae-item-type` (`G`, `S`, or `B`) and derived automatically from
   `item.key` (`goods` → `G`, `services` → `S`) unless set to `B` explicitly.
   Goods (`G` or `B`) need an HS classification as an item identity with
   `key: "hsn"`.
@@ -85,27 +85,36 @@ UAE documents with the PINT addon are modelled as usual in GOBL, plus:
   exempt or outside the scope of VAT is sent with type code 480 or 81, as PINT
   AE requires.
 - **Profit margin scheme**: set position 3 (`00100000`) of
-  `pint-ae-transaction-type` with the `exempt` VAT key (and no
-  `pint-ae-exemption`) on every line; lines keep `untdid-tax-category: "E"` in
+  `peppol-pint-ae-transaction-type` with the `exempt` VAT key (and no
+  `peppol-pint-ae-exemption`) on every line; lines keep `untdid-tax-category: "E"` in
   GOBL and are written in category `N` in UBL. No automatic margin-scheme note
   is added — write any required margin-scheme wording in `notes`, or in
   `tax.notes` with `cat: "VAT"` and `key: "exempt"` (normalized to
   `untdid-tax-category: "E"`) so it exports as the `N` `TaxExemptionReason`.
-- **Exemption reasons**: `pint-ae-exemption` on exempt VAT combos, with the UAE
+- **Exemption reasons**: `peppol-pint-ae-exemption` on exempt VAT combos, with the UAE
   codes `DL8.46.1` to `DL8.46.4`.
 - **Credit notes**: set the reason code (`DL8.61.1.A` to `DL8.61.1.E`, or `VD`
-  for volume discounts) in `tax.ext["pint-ae-credit-note-reason"]`. Volume
+  for volume discounts) in `tax.ext["peppol-pint-ae-credit-note-reason"]`. Volume
   discount credit notes (`VD`) must not carry a `preceding` invoice reference,
   so they cannot be built with `gobl correct` (which always populates
   `preceding`); construct them directly instead.
-- **Free trade zone and disclosed agent**: set `pint-ae-beneficiary-id` in
-  `tax.ext` for free trade zone supplies (position 1, `10000000`), and
-  `pint-ae-principal-id` (15-digit UAE TRN ending in `03`) in `tax.ext` for
-  disclosed agent billing (position 6, `00000100`).
+- **Free trade zone and disclosed agent**: set the beneficiary ID (BTAE-01) in
+  `ordering.buyer.identities` for free trade zone supplies (position 1,
+  `10000000`), and the principal's 15-digit UAE TRN ending in `03` (BTAE-14) in
+  `ordering.seller.identities` for disclosed agent billing (position 6,
+  `00000100`), one identity each. Only with the disclosed agent flag are the
+  `ordering.seller` identities written as the principal; the rest of
+  `ordering.seller` (name, tax ID, address) is still the tax representative.
+- **Left to the access point**: the fields each transaction type requires
+  (the beneficiary and principal IDs and the principal's TRN format, the
+  ordering period of summary invoices, the delivery address of e-commerce
+  supplies and exports) aren't checked by GOBL, as their PINT AE rules
+  (IBR-007-AE, IBR-137-AE, IBR-132-AE, IBR-138-AE, IBR-142-AE, IBR-152-AE)
+  report them clearly.
 - **Reverse charge**: set the type of goods or services of each line item in
-  the `pint-ae-goods-type` extension.
+  the `peppol-pint-ae-goods-type` extension.
 - **Predefined endpoints**: deemed supplies (position 2, `01000000`, of
-  `pint-ae-transaction-type`) automatically set the customer endpoint to
+  `peppol-pint-ae-transaction-type`) automatically set the customer endpoint to
   `0235:9900000097`. A buyer without a Peppol ID takes `0235:9900000098`, or
   `0235:9900000099` on exports; PINT AE additionally expects a UAE buyer
   without a TRN to carry its `TIN` identity (not enforced by GOBL).
@@ -116,13 +125,11 @@ These extensions are only used on UAE (`AE`) documents:
 
 | Key | Schema | Description |
 | --- | --- | --- |
-| `pint-ae-transaction-type` | `bill/tax` | PINT AE invoice transaction type (BTAE-02): 8 binary flags (`00000000` when none apply). |
-| `pint-ae-credit-note-reason` | `bill/tax` | PINT AE credit note reason (BTAE-03): `DL8.61.1.A`–`DL8.61.1.E` or `VD` (volume discount, no `preceding` reference). |
-| `pint-ae-beneficiary-id` | `bill/tax` | Free trade zone beneficiary identifier (BTAE-01), required when position 1 (`10000000`) of `pint-ae-transaction-type` is set. |
-| `pint-ae-principal-id` | `bill/tax` | Disclosed agent principal TRN (BTAE-14, 15 digits starting with `1` and ending with `03`), required when position 6 (`00000100`) of `pint-ae-transaction-type` is set. |
-| `pint-ae-exemption` | `tax/combo` | UAE VAT exemption reason under Federal Decree-Law No. 8 of 2017 Art. 46 (`DL8.46.1`–`DL8.46.4`). |
-| `pint-ae-goods-type` | `org/item` | Type of goods or services subject to UAE domestic reverse charge under Art. 48 (BTAE-09): `DL8.48.8.1`–`DL8.48.8.3`, `DL8.48.3.1`–`DL8.48.3.3`. |
-| `pint-ae-item-type` | `org/item` | PINT AE item type (BTAE-13): `G` (goods), `S` (services), or `B` (both goods and services). Derived from `item.key` unless set to `B`. |
+| `peppol-pint-ae-transaction-type` | `bill/tax` | PINT AE invoice transaction type (BTAE-02): 8 binary flags (`00000000` when none apply). |
+| `peppol-pint-ae-credit-note-reason` | `bill/tax` | PINT AE credit note reason (BTAE-03): `DL8.61.1.A`–`DL8.61.1.E` or `VD` (volume discount, no `preceding` reference). |
+| `peppol-pint-ae-exemption` | `tax/combo` | UAE VAT exemption reason under Federal Decree-Law No. 8 of 2017 Art. 46 (`DL8.46.1`–`DL8.46.4`). |
+| `peppol-pint-ae-goods-type` | `org/item` | Type of goods or services subject to UAE domestic reverse charge under Art. 48 (BTAE-09): `DL8.48.8.1`–`DL8.48.8.3`, `DL8.48.3.1`–`DL8.48.3.3`. |
+| `peppol-pint-ae-item-type` | `org/item` | PINT AE item type (BTAE-13): `G` (goods), `S` (services), or `B` (both goods and services). Derived from `item.key` unless set to `B`. |
 
 #### Example
 
@@ -137,9 +144,14 @@ $addons:
   - "peppol-pint-v1"
 tax:
   ext:
-    pint-ae-transaction-type: "10000100"
-    pint-ae-beneficiary-id: "189098765401003"
-    pint-ae-principal-id: "155667745601003"
+    peppol-pint-ae-transaction-type: "10000100"
+ordering:
+  buyer:
+    identities:
+      - code: "189098765401003"
+  seller:
+    identities:
+      - code: "155667745601003"
 supplier:
   tax_id:
     country: "AE"
@@ -164,7 +176,7 @@ lines:
           ext:
             iso-scheme-id: "0160"
       ext:
-        pint-ae-goods-type: "DL8.48.8.1"
+        peppol-pint-ae-goods-type: "DL8.48.8.1"
     taxes:
       - cat: "VAT"
         key: "reverse-charge"

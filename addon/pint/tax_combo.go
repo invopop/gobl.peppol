@@ -1,6 +1,8 @@
 package pint
 
 import (
+	"fmt"
+
 	"github.com/invopop/gobl/addons/eu/en16931"
 	"github.com/invopop/gobl/catalogues/untdid"
 	"github.com/invopop/gobl/cbc"
@@ -61,7 +63,7 @@ func taxComboRules() *rules.Set {
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAUNZ...)),
 			rules.Field("ext",
-				rules.Assert("02", "tax category code must be an A-NZ UNCL5305 code: E, S, Z, G or O (ALIGNED-IBRP-CL-01-AUNZ)",
+				rules.Assert("02", fmt.Sprintf("tax category code must be an A-NZ UNCL5305 code: %s (ALIGNED-IBRP-CL-01-AUNZ)", joinCodes(taxCategoryCodesAUNZ)),
 					tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, taxCategoryCodesAUNZ...),
 				),
 			),
@@ -86,7 +88,7 @@ func taxComboRules() *rules.Set {
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
 			rules.Field("ext",
-				rules.Assert("05", "tax category code must be an AE UNCL5305 code: E, S, Z, O or AE (IBR-139-AE)",
+				rules.Assert("05", fmt.Sprintf("tax category code must be an AE UNCL5305 code: %s (IBR-139-AE)", joinCodes(taxCategoryCodesAE)),
 					tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, taxCategoryCodesAE...),
 				),
 			),
@@ -111,7 +113,7 @@ func taxComboRules() *rules.Set {
 
 			// The Schematron doesn't check PINT AE's code list.
 			rules.Field("ext",
-				rules.Assert("08", "VAT exemption reason must be one of PINT AE's: DL8.46.1, DL8.46.2, DL8.46.3 or DL8.46.4 (code list Aligned-TaxExemptionCodes)",
+				rules.Assert("08", fmt.Sprintf("VAT exemption reason (%s) must be one of PINT AE's: %s (code list Aligned-TaxExemptionCodes)", ExtKeyAEExemption, joinCodes(extensionCodesAE(ExtKeyAEExemption))),
 					tax.ExtensionHasValidCode(ExtKeyAEExemption),
 				),
 			),

@@ -1,6 +1,8 @@
 package pint
 
 import (
+	"fmt"
+
 	"github.com/invopop/gobl/addons/eu/en16931"
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/catalogues/iso"
@@ -39,7 +41,7 @@ func billLineRules() *rules.Set {
 				is.Func("reverse charge VAT", lineHasReverseChargeVAT),
 				rules.Field("item",
 					rules.Field("ext",
-						rules.Assert("04", "reverse charge line item needs the type of goods or services in the pint-ae-goods-type extension (IBR-166-AE)",
+						rules.Assert("04", fmt.Sprintf("reverse charge line item needs the type of goods or services in the %s extension (IBR-166-AE)", ExtKeyAEGoodsType),
 							tax.ExtensionsRequire(ExtKeyAEGoodsType),
 						),
 					),
@@ -48,7 +50,7 @@ func billLineRules() *rules.Set {
 			// IBR-006-AE checks every goods type, not only reverse charge lines.
 			rules.Field("item",
 				rules.Field("ext",
-					rules.Assert("05", "type of goods or services must be from the PINT AE code list (IBR-006-AE)",
+					rules.Assert("05", fmt.Sprintf("type of goods or services (%s) must be from the PINT AE code list (IBR-006-AE)", ExtKeyAEGoodsType),
 						tax.ExtensionHasValidCode(ExtKeyAEGoodsType),
 					),
 				),
@@ -57,7 +59,7 @@ func billLineRules() *rules.Set {
 				is.Func("reverse charge VAT", lineHasReverseChargeVAT),
 				rules.Field("item",
 					rules.Field("identities",
-						rules.Assert("06", "reverse charge line item needs a GTIN identity (key \"gtin\") (IBR-174-AE)",
+						rules.Assert("06", fmt.Sprintf("reverse charge line item needs a GTIN identity (key %q) (IBR-174-AE)", org.IdentityKeyGTIN),
 							org.IdentitiesExtensionIn(iso.ExtKeySchemeID, identitySchemeGTIN),
 						),
 					),

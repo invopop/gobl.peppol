@@ -4,7 +4,7 @@
 		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a2",
 		"dig": {
 			"alg": "sha256",
-			"val": "c3578b1aa063145553a556b7be409894db766ab6ff80784ab7cd01cd76e8a1b0"
+			"val": "f039789d4ef40d943370da1de63dd818c772f16dfc5d244f2f921ab632eb91ef"
 		},
 		"from": "iso6523-actorid-upis::0235:1357902467",
 		"to": "iso6523-actorid-upis::0235:1345678906"
@@ -30,8 +30,8 @@
 		],
 		"tax": {
 			"ext": {
-				"pint-ae-credit-note-reason": "DL8.61.1.E",
-				"pint-ae-transaction-type": "00000000",
+				"peppol-pint-ae-credit-note-reason": "DL8.61.1.E",
+				"peppol-pint-ae-transaction-type": "00000000",
 				"untdid-document-type": "81"
 			}
 		},

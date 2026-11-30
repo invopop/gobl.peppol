@@ -17,7 +17,7 @@ preceding:
 
 tax:
   ext:
-    pint-ae-credit-note-reason: "DL8.61.1.D"
+    peppol-pint-ae-credit-note-reason: "DL8.61.1.D"
 
 supplier:
   name: "Supplier Legal Name"

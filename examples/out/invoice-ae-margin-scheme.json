@@ -4,7 +4,7 @@
 		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
 		"dig": {
 			"alg": "sha256",
-			"val": "4babe181bb3e35cf3cb30d0eb693966a857e86da9e9a023876b25600f22e9732"
+			"val": "21d6213d7369b645fce13873025123fd51d361f64ece6281783133990d2ced94"
 		},
 		"from": "iso6523-actorid-upis::0235:1357902467",
 		"to": "iso6523-actorid-upis::0235:1345678906"
@@ -24,7 +24,7 @@
 		"currency": "AED",
 		"tax": {
 			"ext": {
-				"pint-ae-transaction-type": "00100000",
+				"peppol-pint-ae-transaction-type": "00100000",
 				"untdid-document-type": "380"
 			},
 			"notes": [
@@ -116,7 +116,7 @@
 					"price": "15000.00",
 					"unit": "one",
 					"ext": {
-						"pint-ae-item-type": "G"
+						"peppol-pint-ae-item-type": "G"
 					}
 				},
 				"sum": "15000.00",

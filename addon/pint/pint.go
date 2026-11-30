@@ -42,10 +42,10 @@ func init() {
 		billLineRules(),
 		taxComboRules(),
 		taxCategoryTotalRules(),
-		orgPartyRules(),
-		orgAddressRules(),
-		orgItemRules(),
-		orgIdentityRules(),
+		orgPartyRulesAE(),
+		orgAddressRulesAE(),
+		orgItemRulesAE(),
+		orgIdentityRulesAE(),
 		payInstructionsRules(),
 		creditTransferRules(),
 	)
@@ -54,11 +54,11 @@ func init() {
 		norm.For(normalizeTaxCombo),
 		norm.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
-			norm.For(normalizeTransactionType),
+			norm.For(normalizeTransactionTypeAE),
 			norm.For(normalizeExchangeRateAE),
 			norm.For(normalizeDeemedSupplyAE),
 			norm.For(normalizeSupplierAE),
-			norm.For(normalizeIdentityScopes),
+			norm.For(normalizeIdentityScopesAE),
 			norm.For(normalizeOrgItemAE),
 		),
 	)

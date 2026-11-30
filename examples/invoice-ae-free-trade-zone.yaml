@@ -10,8 +10,12 @@ code: "001"
 
 tax:
   ext:
-    pint-ae-transaction-type: "10000000"
-    pint-ae-beneficiary-id: "189098765401003"
+    peppol-pint-ae-transaction-type: "10000000"
+
+ordering:
+  buyer:
+    identities:
+      - code: "189098765401003"
 
 supplier:
   name: "Free Zone Trading LLC"

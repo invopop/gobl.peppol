@@ -12,13 +12,11 @@ import (
 
 // PINT AE extension keys, for the BTAE fields and UAE statutory code lists.
 const (
-	ExtKeyAETransactionType  cbc.Key = "pint-ae-transaction-type"
-	ExtKeyAECreditNoteReason cbc.Key = "pint-ae-credit-note-reason"
-	ExtKeyAEBeneficiaryID    cbc.Key = "pint-ae-beneficiary-id"
-	ExtKeyAEPrincipalID      cbc.Key = "pint-ae-principal-id"
-	ExtKeyAEExemption        cbc.Key = "pint-ae-exemption"
-	ExtKeyAEGoodsType        cbc.Key = "pint-ae-goods-type"
-	ExtKeyAEItemType         cbc.Key = "pint-ae-item-type"
+	ExtKeyAETransactionType  cbc.Key = "peppol-pint-ae-transaction-type"
+	ExtKeyAECreditNoteReason cbc.Key = "peppol-pint-ae-credit-note-reason"
+	ExtKeyAEExemption        cbc.Key = "peppol-pint-ae-exemption"
+	ExtKeyAEGoodsType        cbc.Key = "peppol-pint-ae-goods-type"
+	ExtKeyAEItemType         cbc.Key = "peppol-pint-ae-item-type"
 )
 
 // AECreditNoteReasonVolumeDiscount is the PINT AE credit note reason code (BTAE-03) for a volume discount.
@@ -63,8 +61,8 @@ var extensions = []*cbc.Definition{
 		},
 		Sources: []*cbc.Source{
 			{
-				Title: i18n.NewString("Peppol PINT AE Billing specification (1.0.5)"),
-				URL:   "https://docs.peppol.eu/poac/ae/v1.0.5/pint-ae/bis/",
+				Title: i18n.NewString("Peppol PINT AE Transaction Type"),
+				URL:   "https://docs.peppol.eu/poac/ae/v1.0.5/pint-ae/trn-invoice/codelist/transactiontype/",
 			},
 		},
 		Pattern: "^[01]{8}$",
@@ -115,49 +113,6 @@ var extensions = []*cbc.Definition{
 				Name: i18n.String{i18n.EN: "Volume Discount."},
 			},
 		},
-	},
-	{
-		Key:   ExtKeyAEBeneficiaryID,
-		Usage: usageAEInvoiceTax,
-		Name: i18n.String{
-			i18n.EN: "PINT AE: Beneficiary ID",
-		},
-		Desc: i18n.String{
-			i18n.EN: here.Doc(`
-				Identifier of the beneficiary of a supply in a free trade zone (BTAE-01),
-				required when the free trade zone flag (position 1, "10000000", of
-				pint-ae-transaction-type) is set (IBR-007-AE).
-			`),
-		},
-		Sources: []*cbc.Source{
-			{
-				Title: i18n.NewString("Peppol PINT AE Billing specification (1.0.5)"),
-				URL:   "https://docs.peppol.eu/poac/ae/v1.0.5/pint-ae/bis/",
-			},
-		},
-	},
-	{
-		Key:   ExtKeyAEPrincipalID,
-		Usage: usageAEInvoiceTax,
-		Name: i18n.String{
-			i18n.EN: "PINT AE: Principal ID",
-		},
-		Desc: i18n.String{
-			i18n.EN: here.Doc(`
-				Identifier of the principal a disclosed agent bills on behalf of
-				(BTAE-14), required when the disclosed agent billing flag (position 6,
-				"00000100", of pint-ae-transaction-type) is set (IBR-137-AE). It is the
-				principal's TRN: 15 digits starting with 1 and ending with 03
-				(IBR-132-AE).
-			`),
-		},
-		Sources: []*cbc.Source{
-			{
-				Title: i18n.NewString("Peppol PINT AE Billing specification (1.0.5)"),
-				URL:   "https://docs.peppol.eu/poac/ae/v1.0.5/pint-ae/bis/",
-			},
-		},
-		Pattern: "^1[0-9]{12}03$",
 	},
 	{
 		Key:   ExtKeyAEExemption,
@@ -244,8 +199,8 @@ var extensions = []*cbc.Definition{
 		},
 		Sources: []*cbc.Source{
 			{
-				Title: i18n.NewString("Peppol PINT AE Billing specification (1.0.5)"),
-				URL:   "https://docs.peppol.eu/poac/ae/v1.0.5/pint-ae/bis/",
+				Title: i18n.NewString("Peppol PINT AE Item Type"),
+				URL:   "https://docs.peppol.eu/poac/ae/v1.0.5/pint-ae/trn-invoice/codelist/ItemType/",
 			},
 		},
 		Values: []*cbc.Definition{
@@ -254,4 +209,14 @@ var extensions = []*cbc.Definition{
 			{Code: AEItemTypeGoodsServices, Name: i18n.String{i18n.EN: "Both goods and services"}},
 		},
 	},
+}
+
+// extensionCodesAE returns the codes defined for a PINT AE extension.
+func extensionCodesAE(key cbc.Key) []cbc.Code {
+	for _, ext := range extensions {
+		if ext.Key == key {
+			return cbc.DefinitionCodes(ext.Values)
+		}
+	}
+	return nil
 }

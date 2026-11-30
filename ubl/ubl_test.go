@@ -153,9 +153,11 @@ func TestDetectAndImportAE(t *testing.T) {
 var importFaultsAE = map[string][]string{
 	"allowance-reverse-charge.xml":    {"GOBL-AE-ORG-IDENTITY-02", "GOBL-AE-TAX-IDENTITY-02"},
 	"charge-exempt.xml":               {"GOBL-AE-ORG-IDENTITY-02", "GOBL-AE-TAX-IDENTITY-02"},
+	"credit-note-volume-discount.xml": {"GOBL-AE-ORG-IDENTITY-02", "GOBL-AE-TAX-IDENTITY-02", "GOBL-ORG-EMAIL-02"},
 	"credit-note-disclosed-agent.xml": {"GOBL-AE-ORG-IDENTITY-02", "GOBL-AE-TAX-IDENTITY-02", "GOBL-ORG-EMAIL-02"},
 	"deemed-supply.xml":               {"GOBL-AE-ORG-IDENTITY-02", "GOBL-AE-TAX-IDENTITY-02", "GOBL-ORG-EMAIL-02"},
 	"exports-predefined-endpoint.xml": {"GOBL-AE-ORG-IDENTITY-02", "GOBL-AE-TAX-IDENTITY-02", "GOBL-ORG-EMAIL-02"},
+	"free-trade-zone.xml":             {"GOBL-AE-ORG-IDENTITY-02", "GOBL-AE-TAX-IDENTITY-02", "GOBL-ORG-EMAIL-02"},
 	"margin-scheme-credit-note.xml":   {"GOBL-AE-ORG-IDENTITY-01", "GOBL-AE-TAX-IDENTITY-02", "GOBL-ORG-EMAIL-02"},
 	"standard-invoice-extensive.xml":  {"GOBL-AE-ORG-IDENTITY-01", "GOBL-AE-TAX-IDENTITY-02", "GOBL-ORG-EMAIL-02"},
 	"standard-invoice.xml":            {"GOBL-AE-ORG-IDENTITY-02", "GOBL-AE-TAX-IDENTITY-02"},

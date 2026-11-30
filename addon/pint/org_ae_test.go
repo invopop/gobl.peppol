@@ -300,7 +300,7 @@ func TestOrgAddressRulesAE(t *testing.T) {
 	})
 }
 
-func TestNormalizeIdentityScopes(t *testing.T) {
+func TestNormalizeIdentityScopesAE(t *testing.T) {
 	scopes := func(p *org.Party) []cbc.Key {
 		out := make([]cbc.Key, len(p.Identities))
 		for i, id := range p.Identities {
@@ -500,7 +500,7 @@ func TestOrgItemRulesAE(t *testing.T) {
 			assert.NotContains(t, aeFaults(t, itemWithType(typ, hsn)), faultGoodsHS, typ)
 		}
 
-		// Via item key "goods" (normalized to pint-ae-item-type: G).
+		// Via item key "goods" (normalized to peppol-pint-ae-item-type: G).
 		assert.Contains(t, aeFaults(t, itemWithKey(org.ItemKeyGoods)), faultGoodsHS)
 		assert.NotContains(t, aeFaults(t, itemWithKey(org.ItemKeyGoods, hsn)), faultGoodsHS)
 

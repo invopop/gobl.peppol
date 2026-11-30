@@ -28,7 +28,7 @@ var transactionTypeFlags = []func(*AETransactionType) *bool{
 	func(t *AETransactionType) *bool { return &t.Export },
 }
 
-func normalizeTransactionType(inv *bill.Invoice) {
+func normalizeTransactionTypeAE(inv *bill.Invoice) {
 	if inv == nil {
 		return
 	}

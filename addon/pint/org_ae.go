@@ -1,6 +1,7 @@
 package pint
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -33,6 +34,10 @@ var identityTypesAE = []cbc.Code{
 	ae.IdentityTypeTradeLicense,
 	ae.IdentityTypeEmiratesID,
 	ae.IdentityTypeCabinetDecision,
+}
+
+var emirateCodesAE = []cbc.Code{
+	"AUH", "DXB", "SHJ", "UAQ", "FUJ", "AJM", "RAK",
 }
 
 // normalizeDeemedSupplyAE sets the predefined UAE deemed supply endpoint (PINT AE BIS 1.5.3, IBT-049).
@@ -92,7 +97,7 @@ func normalizeSupplierAE(inv *bill.Invoice) {
 	}
 }
 
-func normalizeIdentityScopes(inv *bill.Invoice) {
+func normalizeIdentityScopesAE(inv *bill.Invoice) {
 	if inv == nil {
 		return
 	}
@@ -112,17 +117,17 @@ func normalizeOrgItemAE(it *org.Item) {
 	}
 }
 
-func orgPartyRules() *rules.Set {
+func orgPartyRulesAE() *rules.Set {
 	return rules.For(new(org.Party),
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
 			// IBR-183-AE exempts other 1XXXXXXXXX endpoints, but IBR-180-AE still requires a type.
 			rules.When(
-				is.Func("has UAE Peppol endpoint other than 9900000098 or 9900000099", partyHasNonPredefinedUAEEndpoint),
+				is.Func(fmt.Sprintf("has UAE Peppol endpoint other than %s or %s", endpointNoPeppolID, endpointNoPeppolIDExport), partyHasNonPredefinedUAEEndpoint),
 				rules.Field("identities", rules.Each(
 					rules.When(
 						is.Func("legal scope", identityScopeIn(org.IdentityScopeLegal)),
-						rules.Assert("01", "legal identity must be a trade license, Emirates ID, passport or Cabinet Decision with a UAE Peppol endpoint other than 9900000098 or 9900000099 (IBR-173-AE, IBR-181-AE, IBR-180-AE, IBR-183-AE)",
+						rules.Assert("01", fmt.Sprintf("legal identity must be a trade license, Emirates ID, passport or Cabinet Decision with a UAE Peppol endpoint other than %s or %s (IBR-173-AE, IBR-181-AE, IBR-180-AE, IBR-183-AE)", endpointNoPeppolID, endpointNoPeppolIDExport),
 							is.Or(org.IdentityKeyIn(org.IdentityKeyPassport), org.IdentityTypeIn(identityTypesAE...)),
 						),
 					),
@@ -132,15 +137,15 @@ func orgPartyRules() *rules.Set {
 	)
 }
 
-func orgAddressRules() *rules.Set {
+func orgAddressRulesAE() *rules.Set {
 	return rules.For(new(org.Address),
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
 			rules.When(
 				is.Func("UAE address", addressIsAE),
 				rules.Field("region",
-					rules.Assert("01", "region must be an emirate code (AUH, DXB, SHJ, UAQ, FUJ, AJM or RAK) when the country is AE (IBR-128-AE)",
-						is.Present, is.Matches("^(AUH|DXB|SHJ|UAQ|FUJ|AJM|RAK)$"),
+					rules.Assert("01", fmt.Sprintf("region must be an emirate code (%s) when the country is AE (IBR-128-AE)", joinCodes(emirateCodesAE)),
+						is.Present, is.Matches("^("+strings.Join(cbc.CodeStrings(emirateCodesAE), "|")+")$"),
 					),
 				),
 			),
@@ -148,7 +153,7 @@ func orgAddressRules() *rules.Set {
 	)
 }
 
-func orgIdentityRules() *rules.Set {
+func orgIdentityRulesAE() *rules.Set {
 	return rules.For(new(org.Identity),
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
@@ -169,20 +174,20 @@ func orgIdentityRules() *rules.Set {
 	)
 }
 
-func orgItemRules() *rules.Set {
+func orgItemRulesAE() *rules.Set {
 	return rules.For(new(org.Item),
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
 			rules.When(
 				is.Func("goods or goods and services", itemExtIn(ExtKeyAEItemType, AEItemTypeGoods, AEItemTypeGoodsServices)),
 				rules.Field("identities",
-					rules.Assert("01", "goods or goods and services item needs an HS item classification, an identity with key \"hsn\" (IBR-184-AE, IBR-186-AE)",
+					rules.Assert("01", fmt.Sprintf("goods or goods and services item needs an HS item classification, an identity with key %q (IBR-184-AE, IBR-186-AE)", org.IdentityKeyHSN),
 						org.IdentitiesKeyIn(org.IdentityKeyHSN),
 					),
 				),
 			),
 			rules.Field("ext",
-				rules.Assert("02", "item type must be G, S or B (BTAE-13)",
+				rules.Assert("02", fmt.Sprintf("item type (%s) must be %s (BTAE-13)", ExtKeyAEItemType, joinCodes(extensionCodesAE(ExtKeyAEItemType))),
 					tax.ExtensionHasValidCode(ExtKeyAEItemType),
 				),
 			),
