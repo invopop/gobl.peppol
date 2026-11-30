@@ -23,7 +23,7 @@ func TestNormalizeDeemedSupplyAE(t *testing.T) {
 	}
 
 	deemedTax := func() *bill.Tax {
-		return &bill.Tax{Ext: tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyTransactionType: "01000000"})}
+		return &bill.Tax{Ext: tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAETransactionType: "01000000"})}
 	}
 
 	t.Run("sets deemed supply endpoint when customer has none", func(t *testing.T) {
@@ -434,17 +434,17 @@ func TestNormalizeOrgItemAE(t *testing.T) {
 	t.Run("maps goods to G and services to S, updating when key changes", func(t *testing.T) {
 		it := &org.Item{Key: org.ItemKeyGoods, Name: "Laptop"}
 		normalize(l10n.AE.Tax(), it)
-		assert.Equal(t, pint.ItemTypeGoods, it.Ext.Get(pint.ExtKeyItemType))
+		assert.Equal(t, pint.AEItemTypeGoods, it.Ext.Get(pint.ExtKeyAEItemType))
 
 		// Changing goods -> services must not leave stale G behind.
 		it.Key = org.ItemKeyServices
 		normalize(l10n.AE.Tax(), it)
-		assert.Equal(t, pint.ItemTypeServices, it.Ext.Get(pint.ExtKeyItemType))
+		assert.Equal(t, pint.AEItemTypeServices, it.Ext.Get(pint.ExtKeyAEItemType))
 
 		// Changing services -> goods must not leave stale S behind.
 		it.Key = org.ItemKeyGoods
 		normalize(l10n.AE.Tax(), it)
-		assert.Equal(t, pint.ItemTypeGoods, it.Ext.Get(pint.ExtKeyItemType))
+		assert.Equal(t, pint.AEItemTypeGoods, it.Ext.Get(pint.ExtKeyAEItemType))
 	})
 
 	t.Run("preserves manual B even when item key is goods or services", func(t *testing.T) {
@@ -452,21 +452,21 @@ func TestNormalizeOrgItemAE(t *testing.T) {
 			it := &org.Item{
 				Key:  key,
 				Name: "Bundle",
-				Ext:  tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyItemType: pint.ItemTypeGoodsServices}),
+				Ext:  tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAEItemType: pint.AEItemTypeGoodsServices}),
 			}
 			normalize(l10n.AE.Tax(), it)
-			assert.Equal(t, pint.ItemTypeGoodsServices, it.Ext.Get(pint.ExtKeyItemType), key)
+			assert.Equal(t, pint.AEItemTypeGoodsServices, it.Ext.Get(pint.ExtKeyAEItemType), key)
 		}
 	})
 
 	t.Run("leaves empty key untouched and does not run outside AE", func(t *testing.T) {
 		it := &org.Item{Name: "Item"}
 		normalize(l10n.AE.Tax(), it)
-		assert.Empty(t, it.Ext.Get(pint.ExtKeyItemType))
+		assert.Empty(t, it.Ext.Get(pint.ExtKeyAEItemType))
 
 		auItem := &org.Item{Key: org.ItemKeyGoods, Name: "Laptop"}
 		normalize(l10n.AU.Tax(), auItem)
-		assert.Empty(t, auItem.Ext.Get(pint.ExtKeyItemType))
+		assert.Empty(t, auItem.Ext.Get(pint.ExtKeyAEItemType))
 	})
 }
 
@@ -485,13 +485,13 @@ func TestOrgItemRulesAE(t *testing.T) {
 	}
 	itemWithType := func(typ cbc.Code, ids ...*org.Identity) *bill.Invoice {
 		inv := aeDocument(bill.InvoiceTypeStandard)
-		inv.Lines[0].Item.Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyItemType: typ})
+		inv.Lines[0].Item.Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAEItemType: typ})
 		inv.Lines[0].Item.Identities = ids
 		return inv
 	}
 
 	t.Run("G and B items need an HS classification with key hsn (IBR-184-AE, IBR-186-AE)", func(t *testing.T) {
-		for _, typ := range []cbc.Code{pint.ItemTypeGoods, pint.ItemTypeGoodsServices} {
+		for _, typ := range []cbc.Code{pint.AEItemTypeGoods, pint.AEItemTypeGoodsServices} {
 			out := aeFaults(t, itemWithType(typ))
 			assert.Contains(t, out, faultGoodsHS, typ)
 			assert.Contains(t, out, `"hsn"`, typ)
@@ -510,7 +510,7 @@ func TestOrgItemRulesAE(t *testing.T) {
 	})
 
 	t.Run("item type must be G, S or B (BTAE-13)", func(t *testing.T) {
-		for _, typ := range []cbc.Code{pint.ItemTypeGoods, pint.ItemTypeServices, pint.ItemTypeGoodsServices} {
+		for _, typ := range []cbc.Code{pint.AEItemTypeGoods, pint.AEItemTypeServices, pint.AEItemTypeGoodsServices} {
 			assert.NotContains(t, aeFaults(t, itemWithType(typ, hsn)), faultItemType, typ)
 		}
 		assert.Contains(t, aeFaults(t, itemWithType("X")), faultItemType)

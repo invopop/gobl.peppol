@@ -104,7 +104,7 @@ func TestInvoiceScenarios(t *testing.T) {
 	t.Run("margin scheme documents with exempt lines keep 380 and 381", func(t *testing.T) {
 		margin := func(typ cbc.Key) *bill.Invoice {
 			inv := scenarioInvoice(ae, typ)
-			inv.Tax = &bill.Tax{Ext: tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyTransactionType: "00100000"})}
+			inv.Tax = &bill.Tax{Ext: tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAETransactionType: "00100000"})}
 			inv.Lines[0].Taxes = tax.Set{{Category: tax.CategoryVAT, Key: tax.KeyExempt}}
 			return inv
 		}

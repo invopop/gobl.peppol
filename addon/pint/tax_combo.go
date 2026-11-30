@@ -112,7 +112,7 @@ func taxComboRules() *rules.Set {
 			// The Schematron doesn't check PINT AE's code list.
 			rules.Field("ext",
 				rules.Assert("08", "VAT exemption reason must be one of PINT AE's: DL8.46.1, DL8.46.2, DL8.46.3 or DL8.46.4 (code list Aligned-TaxExemptionCodes)",
-					tax.ExtensionHasValidCode(ExtKeyExemption),
+					tax.ExtensionHasValidCode(ExtKeyAEExemption),
 				),
 			),
 		),

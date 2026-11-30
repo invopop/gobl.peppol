@@ -5,8 +5,8 @@ import (
 	"github.com/invopop/gobl/cbc"
 )
 
-// TransactionType is a parsed PINT AE invoice transaction type (BTAE-02).
-type TransactionType struct {
+// AETransactionType is a parsed PINT AE invoice transaction type (BTAE-02).
+type AETransactionType struct {
 	FreeTradeZone    bool
 	DeemedSupply     bool
 	MarginScheme     bool
@@ -17,15 +17,15 @@ type TransactionType struct {
 	Export           bool
 }
 
-var transactionTypeFlags = []func(*TransactionType) *bool{
-	func(t *TransactionType) *bool { return &t.FreeTradeZone },
-	func(t *TransactionType) *bool { return &t.DeemedSupply },
-	func(t *TransactionType) *bool { return &t.MarginScheme },
-	func(t *TransactionType) *bool { return &t.Summary },
-	func(t *TransactionType) *bool { return &t.ContinuousSupply },
-	func(t *TransactionType) *bool { return &t.DisclosedAgent },
-	func(t *TransactionType) *bool { return &t.ECommerce },
-	func(t *TransactionType) *bool { return &t.Export },
+var transactionTypeFlags = []func(*AETransactionType) *bool{
+	func(t *AETransactionType) *bool { return &t.FreeTradeZone },
+	func(t *AETransactionType) *bool { return &t.DeemedSupply },
+	func(t *AETransactionType) *bool { return &t.MarginScheme },
+	func(t *AETransactionType) *bool { return &t.Summary },
+	func(t *AETransactionType) *bool { return &t.ContinuousSupply },
+	func(t *AETransactionType) *bool { return &t.DisclosedAgent },
+	func(t *AETransactionType) *bool { return &t.ECommerce },
+	func(t *AETransactionType) *bool { return &t.Export },
 }
 
 func normalizeTransactionType(inv *bill.Invoice) {
@@ -35,12 +35,12 @@ func normalizeTransactionType(inv *bill.Invoice) {
 	if inv.Tax == nil {
 		inv.Tax = new(bill.Tax)
 	}
-	inv.Tax.Ext = inv.Tax.Ext.SetIfEmpty(ExtKeyTransactionType, "00000000")
+	inv.Tax.Ext = inv.Tax.Ext.SetIfEmpty(ExtKeyAETransactionType, "00000000")
 }
 
-// ParseTransactionType reads the 8 binary flags of a PINT AE transaction type code.
-func ParseTransactionType(code cbc.Code) TransactionType {
-	var t TransactionType
+// ParseAETransactionType reads the 8 binary flags of a PINT AE transaction type code.
+func ParseAETransactionType(code cbc.Code) AETransactionType {
+	var t AETransactionType
 	s := code.String()
 	for i, get := range transactionTypeFlags {
 		if len(s) > i && s[i] == '1' {
@@ -51,7 +51,7 @@ func ParseTransactionType(code cbc.Code) TransactionType {
 }
 
 // Code returns the 8-character transaction type code.
-func (t TransactionType) Code() cbc.Code {
+func (t AETransactionType) Code() cbc.Code {
 	b := []byte("00000000")
 	for i, get := range transactionTypeFlags {
 		if *get(&t) {
@@ -61,9 +61,9 @@ func (t TransactionType) Code() cbc.Code {
 	return cbc.Code(b)
 }
 
-func invoiceTransactionType(check func(TransactionType) bool) func(any) bool {
+func invoiceTransactionType(check func(AETransactionType) bool) func(any) bool {
 	return func(val any) bool {
 		inv, ok := val.(*bill.Invoice)
-		return ok && inv != nil && check(ParseTransactionType(inv.Tax.GetExt(ExtKeyTransactionType)))
+		return ok && inv != nil && check(ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)))
 	}
 }

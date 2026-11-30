@@ -37,7 +37,7 @@ var identityTypesAE = []cbc.Code{
 
 // normalizeDeemedSupplyAE sets the predefined UAE deemed supply endpoint (PINT AE BIS 1.5.3, IBT-049).
 func normalizeDeemedSupplyAE(inv *bill.Invoice) {
-	if inv == nil || inv.Customer == nil || !ParseTransactionType(inv.Tax.GetExt(ExtKeyTransactionType)).DeemedSupply {
+	if inv == nil || inv.Customer == nil || !ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)).DeemedSupply {
 		return
 	}
 	inv.Customer.Endpoints = []*org.Endpoint{
@@ -106,9 +106,9 @@ func normalizeOrgItemAE(it *org.Item) {
 	}
 	switch it.Key {
 	case org.ItemKeyGoods:
-		it.Ext = it.Ext.SetOneOf(ExtKeyItemType, ItemTypeGoods, ItemTypeGoodsServices)
+		it.Ext = it.Ext.SetOneOf(ExtKeyAEItemType, AEItemTypeGoods, AEItemTypeGoodsServices)
 	case org.ItemKeyServices:
-		it.Ext = it.Ext.SetOneOf(ExtKeyItemType, ItemTypeServices, ItemTypeGoodsServices)
+		it.Ext = it.Ext.SetOneOf(ExtKeyAEItemType, AEItemTypeServices, AEItemTypeGoodsServices)
 	}
 }
 
@@ -174,7 +174,7 @@ func orgItemRules() *rules.Set {
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
 			rules.When(
-				is.Func("goods or goods and services", itemExtIn(ExtKeyItemType, ItemTypeGoods, ItemTypeGoodsServices)),
+				is.Func("goods or goods and services", itemExtIn(ExtKeyAEItemType, AEItemTypeGoods, AEItemTypeGoodsServices)),
 				rules.Field("identities",
 					rules.Assert("01", "goods or goods and services item needs an HS item classification, an identity with key \"hsn\" (IBR-184-AE, IBR-186-AE)",
 						org.IdentitiesKeyIn(org.IdentityKeyHSN),
@@ -183,7 +183,7 @@ func orgItemRules() *rules.Set {
 			),
 			rules.Field("ext",
 				rules.Assert("02", "item type must be G, S or B (BTAE-13)",
-					tax.ExtensionHasValidCode(ExtKeyItemType),
+					tax.ExtensionHasValidCode(ExtKeyAEItemType),
 				),
 			),
 		),

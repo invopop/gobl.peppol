@@ -349,7 +349,7 @@ func aeDocument(typ cbc.Key, tags ...cbc.Key) *bill.Invoice {
 	if typ == bill.InvoiceTypeCreditNote {
 		inv.Preceding = []*org.DocumentRef{{Code: "INV-001"}}
 		inv.Tax = &bill.Tax{
-			Ext: tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyCreditNoteReason: "DL8.61.1.E"}),
+			Ext: tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAECreditNoteReason: "DL8.61.1.E"}),
 		}
 	}
 	due := cal.MakeDate(2026, 12, 10)
@@ -719,7 +719,7 @@ func TestBillTransactionTypeRulesAE(t *testing.T) {
 	foreign := &org.Address{Street: "Baker Street 221B", Locality: "London", Region: "Greater London", Country: "GB"}
 	withTxType := func(code cbc.Code) *bill.Invoice {
 		inv := aeDocument(bill.InvoiceTypeStandard)
-		setAETaxExt(inv, pint.ExtKeyTransactionType, code)
+		setAETaxExt(inv, pint.ExtKeyAETransactionType, code)
 		return inv
 	}
 
@@ -749,7 +749,7 @@ func TestBillTransactionTypeRulesAE(t *testing.T) {
 	t.Run("free trade zone needs pint-ae-beneficiary-id (IBR-007-AE)", func(t *testing.T) {
 		inv := withTxType("10000000")
 		assert.Contains(t, aeFaults(t, inv), faultBeneficiary)
-		setAETaxExt(inv, pint.ExtKeyBeneficiaryID, "189098765401003")
+		setAETaxExt(inv, pint.ExtKeyAEBeneficiaryID, "189098765401003")
 		assert.Empty(t, aeFaults(t, inv))
 	})
 
@@ -766,13 +766,13 @@ func TestBillTransactionTypeRulesAE(t *testing.T) {
 	t.Run("disclosed agent needs pint-ae-principal-id matching UAE TRN ending with 03 (IBR-137-AE, IBR-132-AE)", func(t *testing.T) {
 		inv := withTxType("00000100")
 		assert.Contains(t, aeFaults(t, inv), faultPrincipal)
-		setAETaxExt(inv, pint.ExtKeyPrincipalID, "155667745601003")
+		setAETaxExt(inv, pint.ExtKeyAEPrincipalID, "155667745601003")
 		assert.Empty(t, aeFaults(t, inv))
 
 		// Format is validated whenever present, even without the disclosed agent flag.
 		for _, code := range []cbc.Code{"255667745601003", "155667745601004"} {
 			inv = aeDocument(bill.InvoiceTypeStandard)
-			setAETaxExt(inv, pint.ExtKeyPrincipalID, code)
+			setAETaxExt(inv, pint.ExtKeyAEPrincipalID, code)
 			assert.Contains(t, aeFaults(t, inv), faultPrincipalFormat, code)
 		}
 	})
@@ -781,7 +781,7 @@ func TestBillTransactionTypeRulesAE(t *testing.T) {
 		// Elsewhere the TRN is already required (IBR-134-AE), so only that
 		// rule fails.
 		inv := withTxType("00000100")
-		setAETaxExt(inv, pint.ExtKeyPrincipalID, "155667745601003")
+		setAETaxExt(inv, pint.ExtKeyAEPrincipalID, "155667745601003")
 		inv.Supplier.TaxID = &tax.Identity{Country: "AE"}
 		out := aeFaults(t, inv)
 		assert.Contains(t, out, faultSellerTRN)
@@ -843,7 +843,7 @@ func TestBillCreditNoteReasonRulesAE(t *testing.T) {
 			"480": aeOutsideScopeDocument(bill.InvoiceTypeStandard),
 			"389": aeDocument(bill.InvoiceTypeStandard, tax.TagSelfBilled),
 		} {
-			setAETaxExt(inv, pint.ExtKeyCreditNoteReason, "DL8.61.1.E")
+			setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, "DL8.61.1.E")
 			assert.Contains(t, aeFaults(t, inv), faultReasonForbidden, name)
 		}
 	})
@@ -872,21 +872,21 @@ func TestBillCreditNoteReasonRulesAE(t *testing.T) {
 		assert.NotContains(t, out, faultReasonCode)
 
 		inv = aeDocument(bill.InvoiceTypeCreditNote, tax.TagSelfBilled)
-		setAETaxExt(inv, pint.ExtKeyCreditNoteReason, "DL8.61.1.D")
+		setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, "DL8.61.1.D")
 		assert.Empty(t, aeFaults(t, inv))
 
 		// VD is allowed on 261, and the 381/81 preceding-invoice rules do not apply to 261.
 		inv = aeDocument(bill.InvoiceTypeCreditNote, tax.TagSelfBilled)
-		setAETaxExt(inv, pint.ExtKeyCreditNoteReason, pint.CreditNoteReasonVolumeDiscount)
+		setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, pint.AECreditNoteReasonVolumeDiscount)
 		assert.Empty(t, aeFaults(t, inv))
 
 		inv = aeDocument(bill.InvoiceTypeCreditNote, tax.TagSelfBilled)
 		inv.Preceding = nil
-		setAETaxExt(inv, pint.ExtKeyCreditNoteReason, pint.CreditNoteReasonVolumeDiscount)
+		setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, pint.AECreditNoteReasonVolumeDiscount)
 		assert.Empty(t, aeFaults(t, inv))
 
 		inv = aeDocument(bill.InvoiceTypeCreditNote, tax.TagSelfBilled)
-		setAETaxExt(inv, pint.ExtKeyCreditNoteReason, "Free text reason")
+		setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, "Free text reason")
 		assert.Contains(t, aeFaults(t, inv), faultReasonCode)
 	})
 
@@ -899,13 +899,13 @@ func TestBillCreditNoteReasonRulesAE(t *testing.T) {
 
 		inv = aeDocument(bill.InvoiceTypeCreditNote)
 		inv.Preceding = nil
-		setAETaxExt(inv, pint.ExtKeyCreditNoteReason, pint.CreditNoteReasonVolumeDiscount)
+		setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, pint.AECreditNoteReasonVolumeDiscount)
 		assert.Empty(t, aeFaults(t, inv))
 	})
 
 	t.Run("volume discount credit note has no preceding invoice (IBR-055-AE)", func(t *testing.T) {
 		inv := aeDocument(bill.InvoiceTypeCreditNote)
-		setAETaxExt(inv, pint.ExtKeyCreditNoteReason, pint.CreditNoteReasonVolumeDiscount)
+		setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, pint.AECreditNoteReasonVolumeDiscount)
 		out := aeFaults(t, inv)
 		assert.Contains(t, out, faultPrecedingVD)
 		assert.NotContains(t, out, faultPrecedingMissing)
@@ -914,12 +914,12 @@ func TestBillCreditNoteReasonRulesAE(t *testing.T) {
 	t.Run("reason must be from the code list (IBR-001-AE)", func(t *testing.T) {
 		for _, code := range []cbc.Code{"DL8.61.1.A", "DL8.61.1.B", "DL8.61.1.C", "DL8.61.1.D", "DL8.61.1.E"} {
 			inv := aeDocument(bill.InvoiceTypeCreditNote)
-			setAETaxExt(inv, pint.ExtKeyCreditNoteReason, code)
+			setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, code)
 			assert.Empty(t, aeFaults(t, inv), code)
 		}
 		for _, code := range []cbc.Code{"DL8.61.1.F", "Other reason"} {
 			inv := aeDocument(bill.InvoiceTypeCreditNote)
-			setAETaxExt(inv, pint.ExtKeyCreditNoteReason, code)
+			setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, code)
 			assert.Contains(t, aeFaults(t, inv), faultReasonCode, code)
 		}
 	})
@@ -935,7 +935,7 @@ func TestBillExemptionRulesAE(t *testing.T) {
 	exempt := func(code cbc.Code) *tax.Combo {
 		c := lineCombo(tax.KeyExempt)
 		if code != "" {
-			c.Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyExemption: code})
+			c.Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAEExemption: code})
 		}
 		return c
 	}
@@ -988,7 +988,7 @@ func TestBillMarginSchemeRulesAE(t *testing.T) {
 	margin := func() *bill.Invoice {
 		inv := aeDocument(bill.InvoiceTypeStandard)
 		inv.Lines[0].Taxes = tax.Set{lineCombo(tax.KeyExempt)}
-		setAETaxExt(inv, pint.ExtKeyTransactionType, "00100000")
+		setAETaxExt(inv, pint.ExtKeyAETransactionType, "00100000")
 		return inv
 	}
 
@@ -998,14 +998,14 @@ func TestBillMarginSchemeRulesAE(t *testing.T) {
 		c := inv.Lines[0].Taxes[0]
 		assert.Equal(t, en16931.TaxCategoryExempt, c.Ext.Get(untdid.ExtKeyTaxCategory))
 		assert.Nil(t, c.Percent)
-		assert.Equal(t, cbc.Code("00100000"), inv.Tax.GetExt(pint.ExtKeyTransactionType))
+		assert.Equal(t, cbc.Code("00100000"), inv.Tax.GetExt(pint.ExtKeyAETransactionType))
 		assert.Equal(t, cbc.Code("380"), inv.Tax.GetExt(untdid.ExtKeyDocumentType))
 		assert.Empty(t, inv.Tax.Notes)
 	})
 
 	t.Run("margin scheme invoices only have exempt lines without a UAE exemption reason (IBR-116-AE)", func(t *testing.T) {
 		inv := aeDocument(bill.InvoiceTypeStandard)
-		setAETaxExt(inv, pint.ExtKeyTransactionType, "00100000")
+		setAETaxExt(inv, pint.ExtKeyAETransactionType, "00100000")
 		assert.Contains(t, aeFaults(t, inv), faultMarginLine)
 
 		inv = margin()
@@ -1019,7 +1019,7 @@ func TestBillMarginSchemeRulesAE(t *testing.T) {
 		// A line with a UAE exemption reason is a real exempt supply, not a
 		// margin scheme one.
 		inv = margin()
-		inv.Lines[0].Taxes[0].Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyExemption: "DL8.46.1"})
+		inv.Lines[0].Taxes[0].Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAEExemption: "DL8.46.1"})
 		assert.Contains(t, aeFaults(t, inv), faultMarginLine)
 		assert.Equal(t, en16931.TaxCategoryExempt, inv.Lines[0].Taxes[0].Ext.Get(untdid.ExtKeyTaxCategory))
 

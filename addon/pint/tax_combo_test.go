@@ -98,7 +98,7 @@ func TestTaxComboRulesAE(t *testing.T) {
 		} {
 			c := vatCombo(key, cat, nil)
 			if cat == "E" {
-				c.Ext = c.Ext.Set(pint.ExtKeyExemption, "DL8.46.1")
+				c.Ext = c.Ext.Set(pint.ExtKeyAEExemption, "DL8.46.1")
 			}
 			assert.NoError(t, validateComboIn(c, ae), "category %s", cat)
 		}

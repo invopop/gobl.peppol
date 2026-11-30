@@ -127,7 +127,7 @@ func importAEOutsideTaxScope(in *goblubl.Invoice, inv *bill.Invoice) {
 
 // Must run before exportAELines and exportAETaxTotal so rates and line VAT are written for N.
 func exportAEMarginScheme(out *goblubl.Invoice, inv *bill.Invoice) {
-	if !pint.ParseTransactionType(inv.Tax.GetExt(pint.ExtKeyTransactionType)).MarginScheme {
+	if !pint.ParseAETransactionType(inv.Tax.GetExt(pint.ExtKeyAETransactionType)).MarginScheme {
 		return
 	}
 	isVAT := func(s *goblubl.TaxScheme) bool {
@@ -186,11 +186,11 @@ func importAEMarginScheme(inv *bill.Invoice) {
 		}
 	}
 	if found {
-		cur := inv.Tax.GetExt(pint.ExtKeyTransactionType)
+		cur := inv.Tax.GetExt(pint.ExtKeyAETransactionType)
 		if cur == "" || transactionTypeRegexp.MatchString(cur.String()) {
-			tt := pint.ParseTransactionType(cur)
+			tt := pint.ParseAETransactionType(cur)
 			tt.MarginScheme = true
-			setAEExt(inv, pint.ExtKeyTransactionType, tt.Code())
+			setAEExt(inv, pint.ExtKeyAETransactionType, tt.Code())
 		}
 	}
 }
@@ -202,11 +202,11 @@ func exportAEUUID(out *goblubl.Invoice, inv *bill.Invoice) {
 }
 
 func exportAETransactionType(out *goblubl.Invoice, inv *bill.Invoice) {
-	out.ProfileExecutionID = inv.Tax.GetExt(pint.ExtKeyTransactionType).String()
-	if id := inv.Tax.GetExt(pint.ExtKeyBeneficiaryID); id != "" {
+	out.ProfileExecutionID = inv.Tax.GetExt(pint.ExtKeyAETransactionType).String()
+	if id := inv.Tax.GetExt(pint.ExtKeyAEBeneficiaryID); id != "" {
 		out.BuyerCustomerParty = &goblubl.CustomerParty{Party: identifiedParty(id)}
 	}
-	if id := inv.Tax.GetExt(pint.ExtKeyPrincipalID); id != "" {
+	if id := inv.Tax.GetExt(pint.ExtKeyAEPrincipalID); id != "" {
 		out.SellerSupplierParty = &goblubl.SupplierParty{Party: identifiedParty(id)}
 	}
 }
@@ -307,7 +307,7 @@ func exportAETaxCategoryExemption(cats []*goblubl.TaxCategory, taxes tax.Set) {
 	if c == nil {
 		return
 	}
-	code := c.Ext.Get(pint.ExtKeyExemption)
+	code := c.Ext.Get(pint.ExtKeyAEExemption)
 	if code == "" {
 		return
 	}
@@ -343,7 +343,7 @@ func importAEChargeExemptions(in *goblubl.Invoice, inv *bill.Invoice) {
 				continue
 			}
 			if code := cbc.Code(strings.TrimSpace(*cat.TaxExemptionReasonCode)); code != "" {
-				c.Ext = c.Ext.Set(pint.ExtKeyExemption, code)
+				c.Ext = c.Ext.Set(pint.ExtKeyAEExemption, code)
 				break
 			}
 		}
@@ -390,12 +390,12 @@ func identifiedParty(id cbc.Code) *goblubl.Party {
 }
 
 func importAETransactionType(in *goblubl.Invoice, inv *bill.Invoice) {
-	setAEExt(inv, pint.ExtKeyTransactionType, cbc.Code(strings.TrimSpace(in.ProfileExecutionID)))
+	setAEExt(inv, pint.ExtKeyAETransactionType, cbc.Code(strings.TrimSpace(in.ProfileExecutionID)))
 	if in.BuyerCustomerParty != nil {
-		setAEExt(inv, pint.ExtKeyBeneficiaryID, partyIdentificationID(in.BuyerCustomerParty.Party))
+		setAEExt(inv, pint.ExtKeyAEBeneficiaryID, partyIdentificationID(in.BuyerCustomerParty.Party))
 	}
 	if in.SellerSupplierParty != nil {
-		setAEExt(inv, pint.ExtKeyPrincipalID, partyIdentificationID(in.SellerSupplierParty.Party))
+		setAEExt(inv, pint.ExtKeyAEPrincipalID, partyIdentificationID(in.SellerSupplierParty.Party))
 	}
 }
 
@@ -425,7 +425,7 @@ func exportAECreditNoteReason(out *goblubl.Invoice, inv *bill.Invoice) {
 	if out.CreditNoteTypeCode == nil {
 		return
 	}
-	reason := inv.Tax.GetExt(pint.ExtKeyCreditNoteReason)
+	reason := inv.Tax.GetExt(pint.ExtKeyAECreditNoteReason)
 	if reason == "" {
 		return
 	}
@@ -440,7 +440,7 @@ func importAECreditNoteReason(in *goblubl.Invoice, inv *bill.Invoice) {
 			continue
 		}
 		if code := cbc.Code(strings.TrimSpace(r.ResponseCode.Value)); code != "" {
-			setAEExt(inv, pint.ExtKeyCreditNoteReason, code)
+			setAEExt(inv, pint.ExtKeyAECreditNoteReason, code)
 			return
 		}
 	}
@@ -455,7 +455,7 @@ func exportAELineExemption(line *goblubl.InvoiceLine, l *bill.Line, tx *bill.Tax
 		return
 	}
 	ctc := line.Item.ClassifiedTaxCategory
-	if code := c.Ext.Get(pint.ExtKeyExemption); code != "" {
+	if code := c.Ext.Get(pint.ExtKeyAEExemption); code != "" {
 		v := code.String()
 		ctc.TaxExemptionReasonCode = &v
 	}
@@ -492,7 +492,7 @@ func importAELineExemptions(lines []goblubl.InvoiceLine, inv *bill.Invoice) {
 		ctc := line.Item.ClassifiedTaxCategory
 		if ctc.TaxExemptionReasonCode != nil {
 			if code := cbc.Code(strings.TrimSpace(*ctc.TaxExemptionReasonCode)); code != "" {
-				c.Ext = c.Ext.Set(pint.ExtKeyExemption, code)
+				c.Ext = c.Ext.Set(pint.ExtKeyAEExemption, code)
 			}
 		}
 		if ctc.TaxExemptionReason == nil || strings.TrimSpace(*ctc.TaxExemptionReason) == "" {
@@ -586,7 +586,7 @@ func exportAELineGoods(line *goblubl.InvoiceLine, l *bill.Line) {
 	if l == nil || l.Item == nil || line.Item == nil {
 		return
 	}
-	if code := l.Item.Ext.Get(pint.ExtKeyGoodsType); code != "" {
+	if code := l.Item.Ext.Get(pint.ExtKeyAEGoodsType); code != "" {
 		v := code.String()
 		aeCommodityClassification(line.Item).NatureCode = &v
 	}
@@ -609,7 +609,7 @@ func exportAELineItemType(line *goblubl.InvoiceLine, l *bill.Line) {
 	if l == nil || l.Item == nil || line.Item == nil {
 		return
 	}
-	if typ := l.Item.Ext.Get(pint.ExtKeyItemType); typ != "" {
+	if typ := l.Item.Ext.Get(pint.ExtKeyAEItemType); typ != "" {
 		v := typ.String()
 		aeCommodityClassification(line.Item).CommodityCode = &v
 	}
@@ -631,7 +631,7 @@ func importAELineGoods(lines []goblubl.InvoiceLine, inv *bill.Invoice) {
 				continue
 			}
 			if code := cbc.Code(strings.TrimSpace(*cc.NatureCode)); code != "" {
-				inv.Lines[i].Item.Ext = inv.Lines[i].Item.Ext.Set(pint.ExtKeyGoodsType, code)
+				inv.Lines[i].Item.Ext = inv.Lines[i].Item.Ext.Set(pint.ExtKeyAEGoodsType, code)
 				break
 			}
 		}
@@ -674,11 +674,11 @@ func importAELineItems(lines []goblubl.InvoiceLine, inv *bill.Invoice) {
 			if typ == "" {
 				continue
 			}
-			it.Ext = it.Ext.Set(pint.ExtKeyItemType, typ)
+			it.Ext = it.Ext.Set(pint.ExtKeyAEItemType, typ)
 			switch typ {
-			case pint.ItemTypeGoods:
+			case pint.AEItemTypeGoods:
 				it.Key = org.ItemKeyGoods
-			case pint.ItemTypeServices:
+			case pint.AEItemTypeServices:
 				it.Key = org.ItemKeyServices
 			}
 			break
@@ -1097,7 +1097,7 @@ func exportAETaxSubtotalExemptions(tt *goblubl.TaxTotal, inv *bill.Invoice) {
 	var codes []cbc.Code
 	for _, cat := range inv.Totals.Taxes.Categories {
 		for _, r := range cat.Rates {
-			codes = append(codes, r.Ext.Get(pint.ExtKeyExemption))
+			codes = append(codes, r.Ext.Get(pint.ExtKeyAEExemption))
 		}
 	}
 	if len(codes) != len(tt.TaxSubtotal) {

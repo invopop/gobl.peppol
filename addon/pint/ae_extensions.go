@@ -12,23 +12,23 @@ import (
 
 // PINT AE extension keys, for the BTAE fields and UAE statutory code lists.
 const (
-	ExtKeyTransactionType  cbc.Key = "pint-ae-transaction-type"
-	ExtKeyCreditNoteReason cbc.Key = "pint-ae-credit-note-reason"
-	ExtKeyBeneficiaryID    cbc.Key = "pint-ae-beneficiary-id"
-	ExtKeyPrincipalID      cbc.Key = "pint-ae-principal-id"
-	ExtKeyExemption        cbc.Key = "pint-ae-exemption"
-	ExtKeyGoodsType        cbc.Key = "pint-ae-goods-type"
-	ExtKeyItemType         cbc.Key = "pint-ae-item-type"
+	ExtKeyAETransactionType  cbc.Key = "pint-ae-transaction-type"
+	ExtKeyAECreditNoteReason cbc.Key = "pint-ae-credit-note-reason"
+	ExtKeyAEBeneficiaryID    cbc.Key = "pint-ae-beneficiary-id"
+	ExtKeyAEPrincipalID      cbc.Key = "pint-ae-principal-id"
+	ExtKeyAEExemption        cbc.Key = "pint-ae-exemption"
+	ExtKeyAEGoodsType        cbc.Key = "pint-ae-goods-type"
+	ExtKeyAEItemType         cbc.Key = "pint-ae-item-type"
 )
 
-// CreditNoteReasonVolumeDiscount is the PINT AE credit note reason code (BTAE-03) for a volume discount.
-const CreditNoteReasonVolumeDiscount cbc.Code = "VD"
+// AECreditNoteReasonVolumeDiscount is the PINT AE credit note reason code (BTAE-03) for a volume discount.
+const AECreditNoteReasonVolumeDiscount cbc.Code = "VD"
 
-// PINT AE item type codes for ExtKeyItemType (BTAE-13).
+// PINT AE item type codes for ExtKeyAEItemType (BTAE-13).
 const (
-	ItemTypeGoods         cbc.Code = "G"
-	ItemTypeServices      cbc.Code = "S"
-	ItemTypeGoodsServices cbc.Code = "B"
+	AEItemTypeGoods         cbc.Code = "G"
+	AEItemTypeServices      cbc.Code = "S"
+	AEItemTypeGoodsServices cbc.Code = "B"
 )
 
 var (
@@ -48,7 +48,7 @@ var (
 
 var extensions = []*cbc.Definition{
 	{
-		Key:   ExtKeyTransactionType,
+		Key:   ExtKeyAETransactionType,
 		Usage: usageAEInvoiceTax,
 		Name: i18n.String{
 			i18n.EN: "PINT AE: Transaction Type",
@@ -70,7 +70,7 @@ var extensions = []*cbc.Definition{
 		Pattern: "^[01]{8}$",
 	},
 	{
-		Key:   ExtKeyCreditNoteReason,
+		Key:   ExtKeyAECreditNoteReason,
 		Usage: usageAEInvoiceTax,
 		Name: i18n.String{
 			i18n.EN: "PINT AE: Credit Note Reason",
@@ -111,13 +111,13 @@ var extensions = []*cbc.Definition{
 				Name: i18n.String{i18n.EN: "If the tax was charged or tax treatment was applied in error."},
 			},
 			{
-				Code: CreditNoteReasonVolumeDiscount,
+				Code: AECreditNoteReasonVolumeDiscount,
 				Name: i18n.String{i18n.EN: "Volume Discount."},
 			},
 		},
 	},
 	{
-		Key:   ExtKeyBeneficiaryID,
+		Key:   ExtKeyAEBeneficiaryID,
 		Usage: usageAEInvoiceTax,
 		Name: i18n.String{
 			i18n.EN: "PINT AE: Beneficiary ID",
@@ -137,7 +137,7 @@ var extensions = []*cbc.Definition{
 		},
 	},
 	{
-		Key:   ExtKeyPrincipalID,
+		Key:   ExtKeyAEPrincipalID,
 		Usage: usageAEInvoiceTax,
 		Name: i18n.String{
 			i18n.EN: "PINT AE: Principal ID",
@@ -160,7 +160,7 @@ var extensions = []*cbc.Definition{
 		Pattern: "^1[0-9]{12}03$",
 	},
 	{
-		Key:   ExtKeyExemption,
+		Key:   ExtKeyAEExemption,
 		Usage: usageAETaxCombo,
 		Name: i18n.String{
 			i18n.EN: "PINT AE: VAT Exemption Reason",
@@ -201,7 +201,7 @@ var extensions = []*cbc.Definition{
 		},
 	},
 	{
-		Key:   ExtKeyGoodsType,
+		Key:   ExtKeyAEGoodsType,
 		Usage: usageAEItem,
 		Name: i18n.String{
 			i18n.EN: "PINT AE: Type of Goods or Services",
@@ -230,7 +230,7 @@ var extensions = []*cbc.Definition{
 		},
 	},
 	{
-		Key:   ExtKeyItemType,
+		Key:   ExtKeyAEItemType,
 		Usage: usageAEItem,
 		Name: i18n.String{
 			i18n.EN: "PINT AE: Item Type",
@@ -249,9 +249,9 @@ var extensions = []*cbc.Definition{
 			},
 		},
 		Values: []*cbc.Definition{
-			{Code: ItemTypeGoods, Name: i18n.String{i18n.EN: "Goods"}},
-			{Code: ItemTypeServices, Name: i18n.String{i18n.EN: "Services"}},
-			{Code: ItemTypeGoodsServices, Name: i18n.String{i18n.EN: "Both goods and services"}},
+			{Code: AEItemTypeGoods, Name: i18n.String{i18n.EN: "Goods"}},
+			{Code: AEItemTypeServices, Name: i18n.String{i18n.EN: "Services"}},
+			{Code: AEItemTypeGoodsServices, Name: i18n.String{i18n.EN: "Both goods and services"}},
 		},
 	},
 }

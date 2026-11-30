@@ -63,6 +63,8 @@ UAE documents with the PINT addon are modelled as usual in GOBL, plus:
   extension on `tax.ext` as 8 binary flags (in order: free trade zone, deemed
   supply, profit margin scheme, summary invoice, continuous supply, disclosed
   agent billing, e-commerce, and exports). Defaults to `00000000` when unset.
+  In Go, use `pint.AETransactionType{FreeTradeZone: true, DisclosedAgent: true}.Code()`
+  to build the code and `pint.ParseAETransactionType(code)` to read it.
 - **Supplier TIN and Peppol address**: when missing, the `TIN` identity and
   the `0235:<TIN>` endpoint are filled in from the supplier's own TIN, given
   as either of the two, or else from the first 10 digits of its TRN. A member
@@ -87,7 +89,7 @@ UAE documents with the PINT addon are modelled as usual in GOBL, plus:
   `pint-ae-exemption`) on every line; lines keep `untdid-tax-category: "E"` in
   GOBL and are written in category `N` in UBL. No automatic margin-scheme note
   is added — write any required margin-scheme wording in `notes`, or in
-  `tax.notes` with `category: "VAT"` and `key: "exempt"` (normalized to
+  `tax.notes` with `cat: "VAT"` and `key: "exempt"` (normalized to
   `untdid-tax-category: "E"`) so it exports as the `N` `TaxExemptionReason`.
 - **Exemption reasons**: `pint-ae-exemption` on exempt VAT combos, with the UAE
   codes `DL8.46.1` to `DL8.46.4`.

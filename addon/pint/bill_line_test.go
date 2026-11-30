@@ -89,7 +89,7 @@ func TestBillGoodsTypeRulesAE(t *testing.T) {
 		inv.Lines[0].Taxes = tax.Set{lineCombo(tax.KeyReverseCharge)}
 		inv.Lines[0].Item.Identities = ids
 		if goodsType != "" {
-			inv.Lines[0].Item.Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyGoodsType: goodsType})
+			inv.Lines[0].Item.Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAEGoodsType: goodsType})
 		}
 		return inv
 	}
@@ -107,7 +107,7 @@ func TestBillGoodsTypeRulesAE(t *testing.T) {
 		assert.Contains(t, aeFaults(t, reverseCharge("DL8.48.9", gtin("0160"))), faultGoodsTypeValue)
 
 		inv := aeDocument(bill.InvoiceTypeStandard)
-		inv.Lines[0].Item.Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyGoodsType: "OTHER"})
+		inv.Lines[0].Item.Ext = tax.ExtensionsOf(cbc.CodeMap{pint.ExtKeyAEGoodsType: "OTHER"})
 		assert.Contains(t, aeFaults(t, inv), faultGoodsTypeValue)
 	})
 

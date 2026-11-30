@@ -145,7 +145,7 @@ func billInvoiceRules() *rules.Set {
 			rules.When(
 				is.Not(is.Or(
 					bill.InvoiceTypeIn(bill.InvoiceTypeCreditNote),
-					is.Func("deemed supply", invoiceTransactionType(func(t TransactionType) bool { return t.DeemedSupply })),
+					is.Func("deemed supply", invoiceTransactionType(func(t AETransactionType) bool { return t.DeemedSupply })),
 				)),
 				rules.Field("payment",
 					rules.Assert("20", "invoice payment details required, except on credit notes and deemed supplies (IBR-191-AE)",
@@ -163,7 +163,7 @@ func billInvoiceRules() *rules.Set {
 				is.Not(is.Or(
 					is.Func("document type is 381, 81 or 261",
 						invoiceExtIn(untdid.ExtKeyDocumentType, docTypeCreditNote, docTypeCreditNoteGoodsServices, docTypeSelfBilledCreditNote)),
-					is.Func("deemed supply", invoiceTransactionType(func(t TransactionType) bool { return t.DeemedSupply })),
+					is.Func("deemed supply", invoiceTransactionType(func(t AETransactionType) bool { return t.DeemedSupply })),
 				)),
 				rules.When(
 					is.Func("amount due is positive", invoiceIsDue),
@@ -222,7 +222,7 @@ func billInvoiceRules() *rules.Set {
 				rules.Field("tax",
 					rules.Field("ext",
 						rules.Assert("27", "invoice credit note reason must only be set on credit notes (BTAE-03)",
-							tax.ExtensionsExclude(ExtKeyCreditNoteReason),
+							tax.ExtensionsExclude(ExtKeyAECreditNoteReason),
 						),
 					),
 				),
@@ -234,12 +234,12 @@ func billInvoiceRules() *rules.Set {
 				rules.Field("tax",
 					rules.Field("ext",
 						rules.Assert("28", "invoice credit note reason is required in pint-ae-credit-note-reason (IBR-158-AE)",
-							tax.ExtensionsRequire(ExtKeyCreditNoteReason),
+							tax.ExtensionsRequire(ExtKeyAECreditNoteReason),
 						),
 					),
 				),
 				rules.When(
-					is.Func("volume discount", invoiceExtIn(ExtKeyCreditNoteReason, CreditNoteReasonVolumeDiscount)),
+					is.Func("volume discount", invoiceExtIn(ExtKeyAECreditNoteReason, AECreditNoteReasonVolumeDiscount)),
 					rules.Field("preceding",
 						rules.Assert("29", "invoice preceding reference must not be set on volume discount credit notes (IBR-055-AE)",
 							is.Not(is.Present),
@@ -247,7 +247,7 @@ func billInvoiceRules() *rules.Set {
 					),
 				),
 				rules.When(
-					is.Not(is.Func("volume discount", invoiceExtIn(ExtKeyCreditNoteReason, CreditNoteReasonVolumeDiscount))),
+					is.Not(is.Func("volume discount", invoiceExtIn(ExtKeyAECreditNoteReason, AECreditNoteReasonVolumeDiscount))),
 					rules.Field("preceding",
 						rules.Assert("30", "invoice preceding reference is required on credit notes, except for volume discounts (IBR-055-AE)",
 							is.Present,
@@ -258,17 +258,17 @@ func billInvoiceRules() *rules.Set {
 
 			// AE transaction type
 			rules.When(
-				is.Func("free trade zone", invoiceTransactionType(func(t TransactionType) bool { return t.FreeTradeZone })),
+				is.Func("free trade zone", invoiceTransactionType(func(t AETransactionType) bool { return t.FreeTradeZone })),
 				rules.Field("tax",
 					rules.Field("ext",
 						rules.Assert("31", "invoice beneficiary ID is required in pint-ae-beneficiary-id on free trade zone supplies (IBR-007-AE)",
-							tax.ExtensionsRequire(ExtKeyBeneficiaryID),
+							tax.ExtensionsRequire(ExtKeyAEBeneficiaryID),
 						),
 					),
 				),
 			),
 			rules.When(
-				is.Func("margin scheme", invoiceTransactionType(func(t TransactionType) bool { return t.MarginScheme })),
+				is.Func("margin scheme", invoiceTransactionType(func(t AETransactionType) bool { return t.MarginScheme })),
 				rules.Field("lines", rules.Each(
 					rules.Field("taxes", rules.Each(
 						rules.Field("ext",
@@ -276,7 +276,7 @@ func billInvoiceRules() *rules.Set {
 								is.AllOf(
 									tax.ExtensionsRequire(untdid.ExtKeyTaxCategory),
 									tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt),
-									tax.ExtensionsExclude(ExtKeyExemption),
+									tax.ExtensionsExclude(ExtKeyAEExemption),
 								),
 							),
 						),
@@ -291,7 +291,7 @@ func billInvoiceRules() *rules.Set {
 				),
 			),
 			rules.When(
-				is.Func("summary invoice", invoiceTransactionType(func(t TransactionType) bool { return t.Summary })),
+				is.Func("summary invoice", invoiceTransactionType(func(t AETransactionType) bool { return t.Summary })),
 				rules.Field("ordering",
 					rules.Assert("35", "invoice ordering is required on summary invoices (IBR-138-AE)",
 						is.Present,
@@ -304,11 +304,11 @@ func billInvoiceRules() *rules.Set {
 				),
 			),
 			rules.When(
-				is.Func("disclosed agent billing", invoiceTransactionType(func(t TransactionType) bool { return t.DisclosedAgent })),
+				is.Func("disclosed agent billing", invoiceTransactionType(func(t AETransactionType) bool { return t.DisclosedAgent })),
 				rules.Field("tax",
 					rules.Field("ext",
 						rules.Assert("37", "invoice principal ID is required in pint-ae-principal-id on disclosed agent billing (IBR-137-AE)",
-							tax.ExtensionsRequire(ExtKeyPrincipalID),
+							tax.ExtensionsRequire(ExtKeyAEPrincipalID),
 						),
 					),
 				),
@@ -329,7 +329,7 @@ func billInvoiceRules() *rules.Set {
 				),
 			),
 			rules.When(
-				is.Func("e-commerce supply or export", invoiceTransactionType(func(t TransactionType) bool { return t.ECommerce || t.Export })),
+				is.Func("e-commerce supply or export", invoiceTransactionType(func(t AETransactionType) bool { return t.ECommerce || t.Export })),
 				rules.Field("delivery",
 					rules.Assert("39", "invoice delivery is required on e-commerce supplies and exports (IBR-142-AE, IBR-152-AE)", is.Present),
 					rules.Field("receiver",
@@ -353,7 +353,7 @@ func billInvoiceRules() *rules.Set {
 			),
 			// Follows the IBR-152-AE rule text, which forbids an AE delivery country on exports (stricter than the .sch test).
 			rules.When(
-				is.Func("export", invoiceTransactionType(func(t TransactionType) bool { return t.Export })),
+				is.Func("export", invoiceTransactionType(func(t AETransactionType) bool { return t.Export })),
 				rules.Field("delivery",
 					rules.Field("receiver",
 						rules.Field("addresses",
@@ -394,20 +394,20 @@ func billInvoiceRules() *rules.Set {
 						tax.ExtensionsHasCodes(untdid.ExtKeyDocumentType, docTypesAE...),
 					),
 					rules.Assert("49", "invoice transaction type must be an 8-digit binary string (IBR-154-AE)",
-						tax.ExtensionHasValidCode(ExtKeyTransactionType),
+						tax.ExtensionHasValidCode(ExtKeyAETransactionType),
 					),
 					rules.Assert("50", "invoice credit note reason must be from the Reasons for credit note code list (IBR-001-AE)",
-						tax.ExtensionHasValidCode(ExtKeyCreditNoteReason),
+						tax.ExtensionHasValidCode(ExtKeyAECreditNoteReason),
 					),
 					rules.Assert("51", "invoice principal ID must be a TRN of 15 digits starting with 1 and ending with 03 (IBR-132-AE)",
-						tax.ExtensionHasValidCode(ExtKeyPrincipalID),
+						tax.ExtensionHasValidCode(ExtKeyAEPrincipalID),
 					),
 				),
 			),
 
 			// AE exempt VAT reason (not applicable to margin scheme invoices, whose exempt lines export as category N)
 			rules.When(
-				is.Not(is.Func("margin scheme", invoiceTransactionType(func(t TransactionType) bool { return t.MarginScheme }))),
+				is.Not(is.Func("margin scheme", invoiceTransactionType(func(t AETransactionType) bool { return t.MarginScheme }))),
 				rules.Field("lines", rules.Each(
 					rules.Field("taxes", rules.Each(
 						rules.Field("ext",
@@ -417,7 +417,7 @@ func billInvoiceRules() *rules.Set {
 									tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt),
 								),
 								rules.Assert("52", "exempt VAT line needs a pint-ae-exemption reason: DL8.46.1, DL8.46.2, DL8.46.3 or DL8.46.4 (IBR-167-AE, IBR-168-AE, IBR-169-AE)",
-									tax.ExtensionsRequire(ExtKeyExemption),
+									tax.ExtensionsRequire(ExtKeyAEExemption),
 								),
 							),
 						),
@@ -432,7 +432,7 @@ func billInvoiceRules() *rules.Set {
 									tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt),
 								),
 								rules.Assert("53", "exempt VAT discount needs a pint-ae-exemption reason: DL8.46.1, DL8.46.2, DL8.46.3 or DL8.46.4 (IBR-167-AE, IBR-168-AE, IBR-169-AE)",
-									tax.ExtensionsRequire(ExtKeyExemption),
+									tax.ExtensionsRequire(ExtKeyAEExemption),
 								),
 							),
 						),
@@ -447,7 +447,7 @@ func billInvoiceRules() *rules.Set {
 									tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt),
 								),
 								rules.Assert("54", "exempt VAT charge needs a pint-ae-exemption reason: DL8.46.1, DL8.46.2, DL8.46.3 or DL8.46.4 (IBR-167-AE, IBR-168-AE, IBR-169-AE)",
-									tax.ExtensionsRequire(ExtKeyExemption),
+									tax.ExtensionsRequire(ExtKeyAEExemption),
 								),
 							),
 						),

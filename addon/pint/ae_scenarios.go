@@ -51,6 +51,6 @@ var invoiceScenarios = &tax.ScenarioSet{
 func invoiceIsOutsideTaxScopeAE(doc any) bool {
 	inv, ok := doc.(*bill.Invoice)
 	return ok && inv != nil && inv.GetRegime() == l10n.AE.Tax() && !inv.HasTags(tax.TagSelfBilled) &&
-		!ParseTransactionType(inv.Tax.GetExt(ExtKeyTransactionType)).MarginScheme &&
+		!ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)).MarginScheme &&
 		len(inv.Lines) > 0 && !invoiceHasLineComboOtherThanEorO(inv)
 }
