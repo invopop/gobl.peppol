@@ -4,7 +4,7 @@
 		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a2",
 		"dig": {
 			"alg": "sha256",
-			"val": "3bca8395a16cf39253101b7663d0e27cb78263f339c6a924d9c1d22791845bc6"
+			"val": "285e85047cae9d824193f3dfc248b1fd041d54e6dcb86d56cbbfc1433d8d603d"
 		},
 		"from": "iso6523-actorid-upis::0235:1246801357",
 		"to": "iso6523-actorid-upis::0235:1789012345"
@@ -44,7 +44,10 @@
 				{
 					"scope": "tax",
 					"type": "TIN",
-					"code": "1246801357"
+					"code": "1246801357",
+					"ext": {
+						"iso-scheme-id": "0235"
+					}
 				}
 			],
 			"people": [

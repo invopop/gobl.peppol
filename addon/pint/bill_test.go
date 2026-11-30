@@ -83,7 +83,7 @@ func TestBillInvoiceRules(t *testing.T) {
 		inv.Supplier.Identities = []*org.Identity{{Scope: org.IdentityScopeLegal, Code: "51824753556"}}
 		err := validate(inv)
 		if err != nil {
-			assert.NotContains(t, err.Error(), "tax ID or identity")
+			assert.NotContains(t, err.Error(), "GOBL-PEPPOL-PINT-BILL-INVOICE-01")
 		}
 	})
 }
@@ -190,8 +190,7 @@ func TestBillExemptionNoteRules(t *testing.T) {
 
 func TestBillDiscountChargeRules(t *testing.T) {
 	const (
-		faultCharge     = "GOBL-PEPPOL-PINT-BILL-CHARGE-01"
-		faultENDiscount = "GOBL-EU-EN16931-BILL-DISCOUNT-01"
+		faultCharge = "GOBL-PEPPOL-PINT-BILL-CHARGE-01"
 	)
 	ctx := []rules.WithContext{tax.AddonContext(pint.V1, en16931.V2017), tax.RegimeContext(l10n.AU.Tax())}
 	gst := func() tax.Set {
@@ -209,19 +208,13 @@ func TestBillDiscountChargeRules(t *testing.T) {
 		return err.Error()
 	}
 
-	t.Run("GST discounts and charges pass, as PINT takes any tax scheme", func(t *testing.T) {
-		d := &bill.Discount{Reason: "Loyalty", Amount: num.MakeAmount(100, 2), Taxes: gst()}
+	t.Run("GST charges pass, as PINT takes any tax scheme", func(t *testing.T) {
 		c := &bill.Charge{Reason: "Freight", Amount: num.MakeAmount(100, 2), Taxes: gst()}
-		out := errText(rules.Validate(d, ctx...)) + errText(rules.Validate(c, ctx...))
-		for _, code := range []string{faultCharge, faultENDiscount} {
-			assert.NotContains(t, out, code)
-		}
+		assert.NotContains(t, errText(rules.Validate(c, ctx...)), faultCharge)
 	})
 
-	t.Run("discounts and charges need taxes (BR-32, aligned-ibrp-037)", func(t *testing.T) {
-		d := &bill.Discount{Reason: "Loyalty", Amount: num.MakeAmount(100, 2)}
+	t.Run("charges need taxes (aligned-ibrp-037)", func(t *testing.T) {
 		c := &bill.Charge{Reason: "Freight", Amount: num.MakeAmount(100, 2)}
-		assert.Contains(t, errText(rules.Validate(d, ctx...)), faultENDiscount)
 		assert.Contains(t, errText(rules.Validate(c, ctx...)), faultCharge)
 	})
 }

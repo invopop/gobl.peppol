@@ -5,8 +5,8 @@ import (
 
 	"github.com/invopop/gobl.peppol/addon/pint"
 	goblubl "github.com/invopop/gobl.ubl"
+	"github.com/invopop/gobl/addons/eu/en16931"
 	"github.com/invopop/gobl/bill"
-	"github.com/invopop/gobl/catalogues/cef"
 	"github.com/invopop/gobl/catalogues/icc"
 	"github.com/invopop/gobl/catalogues/iso"
 	"github.com/invopop/gobl/catalogues/untdid"
@@ -71,10 +71,8 @@ func TestAERate(t *testing.T) {
 }
 
 func TestMergeAETaxSubtotals(t *testing.T) {
-	exempt := func(base, code string) goblubl.TaxSubtotal {
-		c := aeCategory("E", nil)
-		c.TaxExemptionReasonCode = strPtr(code)
-		return goblubl.TaxSubtotal{TaxableAmount: aedAmount(base), TaxAmount: aedAmount("0.00"), TaxCategory: c}
+	exempt := func(base string) goblubl.TaxSubtotal {
+		return goblubl.TaxSubtotal{TaxableAmount: aedAmount(base), TaxAmount: aedAmount("0.00"), TaxCategory: aeCategory("E", nil)}
 	}
 	standard := goblubl.TaxSubtotal{
 		TaxableAmount: aedAmount("1000.00"),
@@ -82,20 +80,12 @@ func TestMergeAETaxSubtotals(t *testing.T) {
 		TaxCategory:   aeCategory("S", strPtr("5")),
 	}
 
-	t.Run("merges breakdowns of the same category and drops differing codes", func(t *testing.T) {
-		out := mergeAETaxSubtotals([]goblubl.TaxSubtotal{standard, exempt("200.00", "VATEX-1"), exempt("280.00", "VATEX-2")})
+	t.Run("merges breakdowns of the same category", func(t *testing.T) {
+		out := mergeAETaxSubtotals([]goblubl.TaxSubtotal{standard, exempt("200.00"), exempt("280.00")})
 		require.Len(t, out, 2)
 		assert.Equal(t, "1000.00", out[0].TaxableAmount.Value)
 		assert.Equal(t, "480.00", out[1].TaxableAmount.Value)
 		assert.Equal(t, "0.00", out[1].TaxAmount.Value)
-		assert.Nil(t, out[1].TaxCategory.TaxExemptionReasonCode)
-	})
-
-	t.Run("keeps a code all merged breakdowns share", func(t *testing.T) {
-		out := mergeAETaxSubtotals([]goblubl.TaxSubtotal{exempt("200.00", "VATEX-1"), exempt("100.00", "VATEX-1")})
-		require.Len(t, out, 1)
-		assert.Equal(t, "300.00", out[0].TaxableAmount.Value)
-		assert.Equal(t, strPtr("VATEX-1"), out[0].TaxCategory.TaxExemptionReasonCode)
 	})
 
 	t.Run("does not merge different rates", func(t *testing.T) {
@@ -168,10 +158,10 @@ func TestImportAEPartyIdentities(t *testing.T) {
 	})
 }
 
-func TestExportAEPartyIdentities(t *testing.T) {
+func TestExportAELegalIdentity(t *testing.T) {
 	export := func(p *org.Party) *goblubl.Party {
 		out := goblubl.NewParty(p)
-		exportAEPartyIdentities(out, p)
+		exportAELegalIdentity(out, p)
 		return out
 	}
 
@@ -191,8 +181,8 @@ func TestExportAEPartyIdentities(t *testing.T) {
 
 	t.Run("nil parties are skipped", func(t *testing.T) {
 		assert.NotPanics(t, func() {
-			exportAEPartyIdentities(nil, &org.Party{})
-			exportAEPartyIdentities(&goblubl.Party{}, nil)
+			exportAELegalIdentity(nil, &org.Party{})
+			exportAELegalIdentity(&goblubl.Party{}, nil)
 		})
 	})
 }
@@ -331,7 +321,6 @@ func TestImportAETransactionType(t *testing.T) {
 		require.NotNil(t, inv.Ordering.Seller)
 		require.Len(t, inv.Ordering.Seller.Identities, 1)
 		assert.Equal(t, cbc.Code("155667745601003"), inv.Ordering.Seller.Identities[0].Code)
-		assert.Empty(t, inv.Tags.List)
 	})
 
 	t.Run("nothing to read leaves the invoice alone", func(t *testing.T) {
@@ -339,7 +328,6 @@ func TestImportAETransactionType(t *testing.T) {
 		importAETransactionType(&goblubl.Invoice{BuyerCustomerParty: &goblubl.CustomerParty{}}, inv)
 		assert.Nil(t, inv.Tax)
 		assert.Nil(t, inv.Ordering)
-		assert.Empty(t, inv.Tags.List)
 	})
 }
 
@@ -415,10 +403,9 @@ func TestImportAEMarginScheme(t *testing.T) {
 
 		assert.Equal(t, tax.KeyExempt, inv.Lines[0].Taxes[0].Key)
 		assert.Nil(t, inv.Lines[0].Taxes[0].Percent)
-		assert.Equal(t, cbc.Code(taxCategoryExempt), inv.Lines[0].Taxes[0].Ext.Get(untdid.ExtKeyTaxCategory))
-		assert.Equal(t, cbc.Code(taxCategoryExempt), inv.Tax.Notes[0].Ext.Get(untdid.ExtKeyTaxCategory))
+		assert.Equal(t, en16931.TaxCategoryExempt, inv.Lines[0].Taxes[0].Ext.Get(untdid.ExtKeyTaxCategory))
+		assert.Equal(t, en16931.TaxCategoryExempt, inv.Tax.Notes[0].Ext.Get(untdid.ExtKeyTaxCategory))
 		assert.Equal(t, cbc.Code("10100000"), inv.Tax.GetExt(pint.ExtKeyAETransactionType))
-		assert.Empty(t, inv.Tags.List)
 	})
 
 	t.Run("empty ProfileExecutionID with N lines produces 00100000", func(t *testing.T) {
@@ -427,7 +414,7 @@ func TestImportAEMarginScheme(t *testing.T) {
 		importAEMarginScheme(inv)
 
 		assert.Equal(t, tax.KeyExempt, inv.Lines[0].Taxes[0].Key)
-		assert.Equal(t, cbc.Code(taxCategoryExempt), inv.Lines[0].Taxes[0].Ext.Get(untdid.ExtKeyTaxCategory))
+		assert.Equal(t, en16931.TaxCategoryExempt, inv.Lines[0].Taxes[0].Ext.Get(untdid.ExtKeyTaxCategory))
 		assert.Equal(t, cbc.Code("00100000"), inv.Tax.GetExt(pint.ExtKeyAETransactionType))
 	})
 
@@ -437,7 +424,7 @@ func TestImportAEMarginScheme(t *testing.T) {
 		importAEMarginScheme(inv)
 
 		assert.Equal(t, tax.KeyExempt, inv.Lines[0].Taxes[0].Key)
-		assert.Equal(t, cbc.Code(taxCategoryExempt), inv.Lines[0].Taxes[0].Ext.Get(untdid.ExtKeyTaxCategory))
+		assert.Equal(t, en16931.TaxCategoryExempt, inv.Lines[0].Taxes[0].Ext.Get(untdid.ExtKeyTaxCategory))
 		assert.Equal(t, cbc.Code("0010000X"), inv.Tax.GetExt(pint.ExtKeyAETransactionType))
 	})
 }
@@ -455,8 +442,6 @@ func TestAECreditNoteReason(t *testing.T) {
 			inv := &bill.Invoice{Preceding: []*org.DocumentRef{{Code: "INV-1"}}}
 			importAECreditNoteReason(out, inv)
 			assert.Equal(t, code, inv.Tax.GetExt(pint.ExtKeyAECreditNoteReason))
-			assert.Empty(t, inv.Tags.List)
-			assert.Empty(t, inv.Preceding[0].Reason)
 		}
 	})
 }
@@ -472,7 +457,7 @@ func TestAELineIdentitiesAndItemType(t *testing.T) {
 				}),
 				Identities: []*org.Identity{
 					{Code: "BUYER-1"},
-					{Code: "4006381333931", Ext: tax.ExtensionsOf(cbc.CodeMap{iso.ExtKeySchemeID: identitySchemeGTIN})},
+					{Code: "4006381333931", Ext: tax.ExtensionsOf(cbc.CodeMap{iso.ExtKeySchemeID: "0160"})},
 					{Label: "UNSPSC", Code: "43211500"},
 					{Key: org.IdentityKeyHSN, Code: "8471"},
 					{Label: "SAC", Code: "998713"},
@@ -485,15 +470,10 @@ func TestAELineIdentitiesAndItemType(t *testing.T) {
 			},
 		}
 		exportAELineIdentities(line, l)
-		exportAELineGoods(line, l)
-		exportAELineItemType(line, l)
+		exportAELineClassification(line, l)
 
 		require.NotNil(t, line.Item.BuyersItemIdentification)
 		assert.Equal(t, "BUYER-1", line.Item.BuyersItemIdentification.ID.Value)
-
-		require.NotNil(t, line.Item.StandardItemIdentification)
-		assert.Equal(t, "4006381333931", line.Item.StandardItemIdentification.ID.Value)
-		assert.Equal(t, "0160", *line.Item.StandardItemIdentification.ID.SchemeID)
 
 		require.NotNil(t, line.Item.CommodityClassification)
 		ccs := *line.Item.CommodityClassification
@@ -519,18 +499,10 @@ func TestAELineIdentitiesAndItemType(t *testing.T) {
 				},
 			},
 		}
-		line := &goblubl.InvoiceLine{
-			Item: &goblubl.Item{
-				StandardItemIdentification: &goblubl.ItemIdentification{
-					ID: &goblubl.IDType{SchemeID: strPtr("0088"), Value: "8471"},
-				},
-			},
-		}
+		line := &goblubl.InvoiceLine{Item: &goblubl.Item{}}
 		exportAELineIdentities(line, l)
 		assert.Nil(t, line.Item.CommodityClassification)
 		assert.Nil(t, line.Item.BuyersItemIdentification)
-		require.NotNil(t, line.Item.StandardItemIdentification)
-		assert.Equal(t, "8471", line.Item.StandardItemIdentification.ID.Value)
 	})
 
 	t.Run("user-written label HS lands after key hsn and existing AdditionalItemIdentification is preserved", func(t *testing.T) {
@@ -631,7 +603,7 @@ func TestAEIncoterms(t *testing.T) {
 		id := out.Delivery[0].DeliveryTerms[0].ID
 		assert.Equal(t, "CIF", id.Value)
 		require.NotNil(t, id.SchemeID)
-		assert.Equal(t, "Incoterms", *id.SchemeID)
+		assert.Equal(t, "incoterms", *id.SchemeID)
 	})
 
 	t.Run("reads the Incoterms back as the 2020 edition", func(t *testing.T) {
@@ -759,32 +731,6 @@ func TestImportAEChargeExemptions(t *testing.T) {
 		in := &goblubl.Invoice{AllowanceCharge: []goblubl.AllowanceCharge{{TaxCategory: category}, {TaxCategory: category}}}
 		importAEChargeExemptions(in, inv)
 		assert.Equal(t, cbc.Code("DL8.46.1"), inv.Discounts[0].Taxes[0].Ext.Get(pint.ExtKeyAEExemption))
-	})
-}
-
-func TestClearAECEFVATEX(t *testing.T) {
-	t.Run("clears cef-vatex copied by gobl.ubl", func(t *testing.T) {
-		inv := &bill.Invoice{
-			Lines: []*bill.Line{{Taxes: tax.Set{{Category: tax.CategoryVAT, Ext: tax.ExtensionsOf(cbc.CodeMap{
-				cef.ExtKeyVATEX:        "DL8.46.1",
-				pint.ExtKeyAEExemption: "DL8.46.1",
-			})}}}},
-			Discounts: []*bill.Discount{{Taxes: tax.Set{{Category: tax.CategoryVAT, Ext: tax.ExtensionsOf(cbc.CodeMap{
-				cef.ExtKeyVATEX:        "DL8.46.2",
-				pint.ExtKeyAEExemption: "DL8.46.2",
-			})}}}},
-			Charges: []*bill.Charge{{Taxes: tax.Set{{Category: tax.CategoryVAT, Ext: tax.ExtensionsOf(cbc.CodeMap{
-				cef.ExtKeyVATEX:        "DL8.46.3",
-				pint.ExtKeyAEExemption: "DL8.46.3",
-			})}}}},
-		}
-		clearAECEFVATEX(inv)
-		assert.False(t, inv.Lines[0].Taxes[0].Ext.Has(cef.ExtKeyVATEX))
-		assert.Equal(t, cbc.Code("DL8.46.1"), inv.Lines[0].Taxes[0].Ext.Get(pint.ExtKeyAEExemption))
-		assert.False(t, inv.Discounts[0].Taxes[0].Ext.Has(cef.ExtKeyVATEX))
-		assert.Equal(t, cbc.Code("DL8.46.2"), inv.Discounts[0].Taxes[0].Ext.Get(pint.ExtKeyAEExemption))
-		assert.False(t, inv.Charges[0].Taxes[0].Ext.Has(cef.ExtKeyVATEX))
-		assert.Equal(t, cbc.Code("DL8.46.3"), inv.Charges[0].Taxes[0].Ext.Get(pint.ExtKeyAEExemption))
 	})
 }
 

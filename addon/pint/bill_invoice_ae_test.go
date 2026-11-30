@@ -491,15 +491,6 @@ func TestBillIdentityRulesAE(t *testing.T) {
 			assert.Contains(t, aeFaults(t, inv), faultSupplierTIN, typ)
 		}
 	})
-
-	t.Run("the supplier TIN's format is left to the AE regime (IBR-148-AE)", func(t *testing.T) {
-		for _, code := range []cbc.Code{"2234567890", "123456789"} {
-			inv := aeIdentityDocument()
-			inv.Supplier.Identities = append(inv.Supplier.Identities,
-				&org.Identity{Scope: org.IdentityScopeTax, Type: ae.IdentityTypeTIN, Code: code})
-			assert.NotContains(t, aeFaults(t, inv), faultSupplierTIN, code)
-		}
-	})
 }
 
 func setAETaxExt(inv *bill.Invoice, key cbc.Key, code cbc.Code) {

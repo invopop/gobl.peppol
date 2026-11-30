@@ -6,6 +6,7 @@ import (
 	"github.com/invopop/gobl.peppol/addon/pint"
 	"github.com/invopop/gobl/addons/eu/en16931"
 	"github.com/invopop/gobl/bill"
+	"github.com/invopop/gobl/catalogues/iso"
 	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/l10n"
 	"github.com/invopop/gobl/norm"
@@ -100,7 +101,8 @@ func TestNormalizeSupplierAE(t *testing.T) {
 	trn := func() *org.Party {
 		return &org.Party{Name: "Supplier", TaxID: &tax.Identity{Country: "AE", Code: "100000001600003"}}
 	}
-	tinIdentity := &org.Identity{Type: ae.IdentityTypeTIN, Code: "1000000016", Scope: org.IdentityScopeTax}
+	tinExt := tax.ExtensionsOf(cbc.CodeMap{iso.ExtKeySchemeID: "0235"})
+	tinIdentity := &org.Identity{Type: ae.IdentityTypeTIN, Code: "1000000016", Scope: org.IdentityScopeTax, Ext: tinExt}
 	tinEndpoint := &org.Endpoint{URI: "iso6523-actorid-upis::0235:1000000016"}
 
 	t.Run("the TRN gives the TIN identity and the UAE Peppol endpoint", func(t *testing.T) {
@@ -123,7 +125,7 @@ func TestNormalizeSupplierAE(t *testing.T) {
 	})
 
 	t.Run("the supplier's own TIN comes before its TRN's, which a tax group shares", func(t *testing.T) {
-		own := &org.Identity{Type: ae.IdentityTypeTIN, Code: "1234567897", Scope: org.IdentityScopeTax}
+		own := &org.Identity{Type: ae.IdentityTypeTIN, Code: "1234567897", Scope: org.IdentityScopeTax, Ext: tinExt}
 		ownEndpoint := &org.Endpoint{URI: "iso6523-actorid-upis::0235:1234567897"}
 
 		p := trn()

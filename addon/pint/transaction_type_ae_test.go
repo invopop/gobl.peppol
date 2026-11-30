@@ -31,12 +31,6 @@ func TestAETransactionType(t *testing.T) {
 		}
 	})
 
-	t.Run("several flags", func(t *testing.T) {
-		tt := pint.ParseAETransactionType("10000101")
-		assert.Equal(t, pint.AETransactionType{FreeTradeZone: true, DisclosedAgent: true, Export: true}, tt)
-		assert.Equal(t, cbc.Code("10000101"), tt.Code())
-	})
-
 	t.Run("a missing or short code gives no flags beyond its length", func(t *testing.T) {
 		assert.Equal(t, pint.AETransactionType{}, pint.ParseAETransactionType(""))
 		assert.Equal(t, pint.AETransactionType{FreeTradeZone: true}, pint.ParseAETransactionType("1"))

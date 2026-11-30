@@ -118,10 +118,7 @@ func TestTaxComboRulesAE(t *testing.T) {
 			err := validateComboIn(vatCombo(tax.KeyStandard, "S", num.NewPercentage(rate, 2)), ae)
 			assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-TAX-COMBO-06", "rate %d", rate)
 		}
-	})
-
-	t.Run("5% check compares numbers, not strings", func(t *testing.T) {
-		assert.NoError(t, validateComboIn(vatCombo(tax.KeyStandard, "S", num.NewPercentage(50, 3)), ae))
+		assert.NoError(t, validateComboIn(vatCombo(tax.KeyStandard, "S", num.NewPercentage(50, 3)), ae), "5.0% is 5%")
 	})
 
 	t.Run("zero rate must be 0% (ALIGNED-IBRP-Z-05/06/07, IBR-120-AE)", func(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"github.com/invopop/gobl"
 	"github.com/invopop/gobl.peppol/addon/pint"
 	goblubl "github.com/invopop/gobl.ubl"
+	"github.com/invopop/gobl/addons/eu/en16931"
 	"github.com/invopop/gobl/bill"
-	"github.com/invopop/gobl/catalogues/cef"
 	"github.com/invopop/gobl/catalogues/icc"
 	"github.com/invopop/gobl/catalogues/iso"
 	"github.com/invopop/gobl/catalogues/untdid"
@@ -24,20 +24,15 @@ import (
 )
 
 const (
-	taxCategoryStandard      = "S"
-	taxCategoryExempt        = "E"
-	taxCategoryReverseCharge = "AE"
-	taxCategoryMarginScheme  = "N"
+	taxCategoryMarginScheme = "N" // PINT AE's category for margin scheme lines, written only by FormatAE
 
 	aedTotalDocumentType         = "aedtotal-incl-vat" // BTAE-20
-	deliveryTermsSchemeIncoterms = "Incoterms"         // BTAE-22
+	deliveryTermsSchemeIncoterms = "incoterms"         // BTAE-22, as in the PINT AE syntax
 
-	identityTypePassport cbc.Code = "PAS"  // BTAE-15, BTAE-16
-	tinScheme            cbc.Code = "0235" // ISO 6523 ICD for UAE TIN
-	identitySchemeGTIN   cbc.Code = "0160" // ISO 6523 ICD for GTIN
+	identityTypePassport cbc.Code = "PAS" // BTAE-15, BTAE-16
 
-	identityLabelHS  = "HS"
-	identityLabelSAC = "SAC"
+	identityLabelHS  = "HS"  // UNCL7143 scheme for the item classification (IBT-158-1)
+	identityLabelSAC = "SAC" // scheme for the service accounting code (BTAE-17), as in the official examples
 )
 
 var identityTypesAE = []cbc.Code{
@@ -52,32 +47,46 @@ func exportAE(_ *goblubl.Format, env *gobl.Envelope, doc goblubl.Document) error
 	if !ok || !ok2 {
 		return nil
 	}
-	exportAEUUID(out, inv)
-	exportAEIssueTime(out, inv)
+	exportAEDocument(out, inv)
+	exportAEParties(out, inv)
+	exportAELinesAndTaxes(out, inv)
+	return nil
+}
+
+func exportAEDocument(out *goblubl.Invoice, inv *bill.Invoice) {
+	if !inv.UUID.IsZero() {
+		out.UUID = inv.UUID.String()
+	}
+	if inv.IssueTime != nil {
+		out.IssueTime = inv.IssueTime.String()
+	}
 	exportAETransactionType(out, inv)
 	exportAECreditNoteReason(out, inv)
 	exportAEIncoterms(out, inv)
 	exportAEDeliveryPartyID(out, inv)
 	exportAEContractValue(out, inv)
 	exportAEPayment(out, inv)
-	exportAECharges(out, inv, aeStandardRate(inv))
+}
+
+func exportAEParties(out *goblubl.Invoice, inv *bill.Invoice) {
+	for _, p := range goblubl.InvoiceParties(inv, out) {
+		exportAEPartyTaxID(p.UBL, p.GOBL.TaxID)
+	}
+	exportAELegalIdentity(out.AccountingSupplierParty.Party, inv.Supplier)
+	exportAELegalIdentity(out.AccountingCustomerParty.Party, inv.Customer)
+}
+
+// exportAELinesAndTaxes writes margin scheme lines as N before the line and breakdown rates are set.
+func exportAELinesAndTaxes(out *goblubl.Invoice, inv *bill.Invoice) {
+	rate := aeStandardRate(inv)
+	exportAECharges(out, inv, rate)
 	exportAEMarginScheme(out, inv)
 	exportAELines(out.InvoiceLines, inv)
 	exportAELines(out.CreditNoteLines, inv)
-	for _, p := range goblubl.InvoiceParties(inv, out) {
-		exportAEPartyTaxID(p.UBL, p.GOBL.TaxID)
-		exportAETINIdentification(p.UBL)
-	}
-	exportAEPartyIdentities(out.AccountingSupplierParty.Party, inv.Supplier)
-	exportAEPartyIdentities(out.AccountingCustomerParty.Party, inv.Customer)
-	if len(out.TaxTotal) > 0 {
-		exportAETaxSubtotalExemptions(&out.TaxTotal[0], inv)
-	}
 	for i := range out.TaxTotal {
-		exportAETaxTotal(&out.TaxTotal[i], aeStandardRate(inv))
+		exportAETaxTotal(&out.TaxTotal[i], rate)
 	}
 	exportAEExchangeRate(out, inv)
-	return nil
 }
 
 func importAE(_ *goblubl.Format, doc goblubl.Document, env *gobl.Envelope) error {
@@ -86,27 +95,40 @@ func importAE(_ *goblubl.Format, doc goblubl.Document, env *gobl.Envelope) error
 	if !ok || !ok2 {
 		return nil
 	}
-	importAEUUID(in, inv)
+	importAEDocument(in, inv)
+	importAETaxes(in, inv)
+	importAELines(in, inv)
+	importAEParties(in, inv)
+	return nil
+}
+
+func importAEDocument(in *goblubl.Invoice, inv *bill.Invoice) {
+	if id, err := uuid.Parse(strings.TrimSpace(in.UUID)); err == nil {
+		inv.UUID = id
+	}
 	importAEOutsideTaxScope(in, inv)
 	importAETransactionType(in, inv)
-	importAEMarginScheme(inv)
 	importAECreditNoteReason(in, inv)
 	importAEIncoterms(in, inv)
 	importAEDeliveryPartyID(in, inv)
+}
+
+// importAETaxes runs after importAEDocument, as the margin scheme sets a transaction type flag.
+func importAETaxes(in *goblubl.Invoice, inv *bill.Invoice) {
+	importAEMarginScheme(inv)
 	importAEChargeExemptions(in, inv)
 	importAELineExemptions(in.InvoiceLines, inv)
 	importAELineExemptions(in.CreditNoteLines, inv)
-	clearAECEFVATEX(inv)
-	importAELineGoods(in.InvoiceLines, inv)
-	importAELineGoods(in.CreditNoteLines, inv)
+}
+
+func importAELines(in *goblubl.Invoice, inv *bill.Invoice) {
 	importAELineItems(in.InvoiceLines, inv)
 	importAELineItems(in.CreditNoteLines, inv)
+}
+
+func importAEParties(in *goblubl.Invoice, inv *bill.Invoice) {
 	importAEPartyIdentities(in.AccountingSupplierParty.Party, inv.Supplier, true)
 	importAEPartyIdentities(in.AccountingCustomerParty.Party, inv.Customer, false)
-	for _, p := range goblubl.InvoiceParties(inv, in) {
-		importAETINIdentification(p.GOBL)
-	}
-	return nil
 }
 
 func importAEOutsideTaxScope(in *goblubl.Invoice, inv *bill.Invoice) {
@@ -125,7 +147,6 @@ func importAEOutsideTaxScope(in *goblubl.Invoice, inv *bill.Invoice) {
 	}
 }
 
-// Must run before exportAELines and exportAETaxTotal so rates and line VAT are written for N.
 func exportAEMarginScheme(out *goblubl.Invoice, inv *bill.Invoice) {
 	if !pint.ParseAETransactionType(inv.Tax.GetExt(pint.ExtKeyAETransactionType)).MarginScheme {
 		return
@@ -139,7 +160,7 @@ func exportAEMarginScheme(out *goblubl.Invoice, inv *bill.Invoice) {
 				continue
 			}
 			c := lines[i].Item.ClassifiedTaxCategory
-			if isVAT(c.TaxScheme) && c.ID != nil && c.ID.Value == taxCategoryExempt {
+			if isVAT(c.TaxScheme) && c.ID != nil && c.ID.Value == en16931.TaxCategoryExempt.String() {
 				c.ID.Value = taxCategoryMarginScheme
 			}
 		}
@@ -149,7 +170,7 @@ func exportAEMarginScheme(out *goblubl.Invoice, inv *bill.Invoice) {
 	for i := range out.TaxTotal {
 		for j := range out.TaxTotal[i].TaxSubtotal {
 			c := &out.TaxTotal[i].TaxSubtotal[j].TaxCategory
-			if isVAT(c.TaxScheme) && c.ID != nil && c.ID.Value == taxCategoryExempt {
+			if isVAT(c.TaxScheme) && c.ID != nil && c.ID.Value == en16931.TaxCategoryExempt.String() {
 				c.ID.Value = taxCategoryMarginScheme
 			}
 		}
@@ -173,7 +194,7 @@ func importAEMarginScheme(inv *bill.Invoice) {
 			if c.Category == tax.CategoryVAT && c.Ext.Get(untdid.ExtKeyTaxCategory) == taxCategoryMarginScheme {
 				c.Key = tax.KeyExempt
 				c.Percent = nil
-				c.Ext = c.Ext.Set(untdid.ExtKeyTaxCategory, taxCategoryExempt)
+				c.Ext = c.Ext.Set(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt)
 				found = true
 			}
 		}
@@ -181,7 +202,7 @@ func importAEMarginScheme(inv *bill.Invoice) {
 	if inv.Tax != nil {
 		for _, n := range inv.Tax.Notes {
 			if n != nil && n.Category == tax.CategoryVAT && n.Ext.Get(untdid.ExtKeyTaxCategory) == taxCategoryMarginScheme {
-				n.Ext = n.Ext.Set(untdid.ExtKeyTaxCategory, taxCategoryExempt)
+				n.Ext = n.Ext.Set(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt)
 			}
 		}
 	}
@@ -192,12 +213,6 @@ func importAEMarginScheme(inv *bill.Invoice) {
 			tt.MarginScheme = true
 			setAEExt(inv, pint.ExtKeyAETransactionType, tt.Code())
 		}
-	}
-}
-
-func exportAEUUID(out *goblubl.Invoice, inv *bill.Invoice) {
-	if !inv.UUID.IsZero() {
-		out.UUID = inv.UUID.String()
 	}
 }
 
@@ -246,18 +261,6 @@ func isEmptyUBLParty(p *goblubl.Party) bool {
 		p.PartyLegalEntity == nil &&
 		p.EndpointID == nil &&
 		p.Contact == nil
-}
-
-func importAEUUID(in *goblubl.Invoice, inv *bill.Invoice) {
-	if id, err := uuid.Parse(strings.TrimSpace(in.UUID)); err == nil {
-		inv.UUID = id
-	}
-}
-
-func exportAEIssueTime(out *goblubl.Invoice, inv *bill.Invoice) {
-	if inv.IssueTime != nil {
-		out.IssueTime = inv.IssueTime.String()
-	}
 }
 
 func exportAEContractValue(out *goblubl.Invoice, inv *bill.Invoice) {
@@ -318,7 +321,7 @@ func aeAddress(a *org.Address) *goblubl.PostalAddress {
 func exportAECharges(out *goblubl.Invoice, inv *bill.Invoice, standard string) {
 	for _, ac := range out.AllowanceCharge {
 		for _, c := range ac.TaxCategory {
-			if c != nil && c.ID != nil && c.ID.Value == taxCategoryReverseCharge {
+			if c != nil && c.ID != nil && c.ID.Value == en16931.TaxCategoryReverseCharge.String() {
 				rate := standard
 				c.Percent = &rate
 			}
@@ -382,39 +385,6 @@ func importAEChargeExemptions(in *goblubl.Invoice, inv *bill.Invoice) {
 			if code := cbc.Code(strings.TrimSpace(*cat.TaxExemptionReasonCode)); code != "" {
 				c.Ext = c.Ext.Set(pint.ExtKeyAEExemption, code)
 				break
-			}
-		}
-	}
-}
-
-// Keeps UAE exemptions strictly under peppol-pint-ae-exemption rather than cef-vatex.
-func clearAECEFVATEX(inv *bill.Invoice) {
-	clearSet := func(set tax.Set) {
-		for _, c := range set {
-			if c != nil {
-				c.Ext = c.Ext.Delete(cef.ExtKeyVATEX)
-			}
-		}
-	}
-	for _, l := range inv.Lines {
-		if l != nil {
-			clearSet(l.Taxes)
-		}
-	}
-	for _, d := range inv.Discounts {
-		if d != nil {
-			clearSet(d.Taxes)
-		}
-	}
-	for _, ch := range inv.Charges {
-		if ch != nil {
-			clearSet(ch.Taxes)
-		}
-	}
-	if inv.Totals != nil && inv.Totals.Taxes != nil {
-		for _, cat := range inv.Totals.Taxes.Categories {
-			for _, r := range cat.Rates {
-				r.Ext = r.Ext.Delete(cef.ExtKeyVATEX)
 			}
 		}
 	}
@@ -542,7 +512,7 @@ func exportAELineExemption(line *goblubl.InvoiceLine, l *bill.Line, tx *bill.Tax
 		v := code.String()
 		ctc.TaxExemptionReasonCode = &v
 	}
-	if tx == nil || c.Ext.Get(untdid.ExtKeyTaxCategory) == taxCategoryStandard {
+	if tx == nil || c.Ext.Get(untdid.ExtKeyTaxCategory) == en16931.TaxCategoryStandard {
 		return
 	}
 	if note := aeTaxNote(tx.Notes, c); note != nil {
@@ -656,16 +626,8 @@ func exportAELineIdentities(line *goblubl.InvoiceLine, l *bill.Line) {
 	line.Item.BuyersItemIdentification = buyerID
 }
 
-func gtinIdentity(ids []*org.Identity) *org.Identity {
-	for _, id := range ids {
-		if id != nil && id.Ext.Get(iso.ExtKeySchemeID) == identitySchemeGTIN {
-			return id
-		}
-	}
-	return nil
-}
-
-func exportAELineGoods(line *goblubl.InvoiceLine, l *bill.Line) {
+// exportAELineClassification writes the goods type (BTAE-09) and item type (BTAE-13) on the first classification.
+func exportAELineClassification(line *goblubl.InvoiceLine, l *bill.Line) {
 	if l == nil || l.Item == nil || line.Item == nil {
 		return
 	}
@@ -673,11 +635,9 @@ func exportAELineGoods(line *goblubl.InvoiceLine, l *bill.Line) {
 		v := code.String()
 		aeCommodityClassification(line.Item).NatureCode = &v
 	}
-	if id := gtinIdentity(l.Item.Identities); id != nil {
-		scheme := identitySchemeGTIN.String()
-		line.Item.StandardItemIdentification = &goblubl.ItemIdentification{
-			ID: &goblubl.IDType{SchemeID: &scheme, Value: id.Code.String()},
-		}
+	if typ := l.Item.Ext.Get(pint.ExtKeyAEItemType); typ != "" {
+		v := typ.String()
+		aeCommodityClassification(line.Item).CommodityCode = &v
 	}
 }
 
@@ -686,39 +646,6 @@ func aeCommodityClassification(it *goblubl.Item) *goblubl.CommodityClassificatio
 		it.CommodityClassification = &[]goblubl.CommodityClassification{{}}
 	}
 	return &(*it.CommodityClassification)[0]
-}
-
-func exportAELineItemType(line *goblubl.InvoiceLine, l *bill.Line) {
-	if l == nil || l.Item == nil || line.Item == nil {
-		return
-	}
-	if typ := l.Item.Ext.Get(pint.ExtKeyAEItemType); typ != "" {
-		v := typ.String()
-		aeCommodityClassification(line.Item).CommodityCode = &v
-	}
-}
-
-func importAELineGoods(lines []goblubl.InvoiceLine, inv *bill.Invoice) {
-	if len(lines) == 0 || len(lines) != len(inv.Lines) {
-		return
-	}
-	for i, line := range lines {
-		if line.Item == nil || inv.Lines[i].Item == nil {
-			continue
-		}
-		if line.Item.CommodityClassification == nil {
-			continue
-		}
-		for _, cc := range *line.Item.CommodityClassification {
-			if cc.NatureCode == nil {
-				continue
-			}
-			if code := cbc.Code(strings.TrimSpace(*cc.NatureCode)); code != "" {
-				inv.Lines[i].Item.Ext = inv.Lines[i].Item.Ext.Set(pint.ExtKeyAEGoodsType, code)
-				break
-			}
-		}
-	}
 }
 
 func importAELineItems(lines []goblubl.InvoiceLine, inv *bill.Invoice) {
@@ -750,7 +677,12 @@ func importAELineItems(lines []goblubl.InvoiceLine, inv *bill.Invoice) {
 			continue
 		}
 		for _, cc := range *line.Item.CommodityClassification {
-			if cc.CommodityCode == nil {
+			if cc.NatureCode != nil && !it.Ext.Has(pint.ExtKeyAEGoodsType) {
+				if code := cbc.Code(strings.TrimSpace(*cc.NatureCode)); code != "" {
+					it.Ext = it.Ext.Set(pint.ExtKeyAEGoodsType, code)
+				}
+			}
+			if cc.CommodityCode == nil || it.Ext.Has(pint.ExtKeyAEItemType) {
 				continue
 			}
 			typ := cbc.Code(strings.TrimSpace(*cc.CommodityCode))
@@ -764,7 +696,6 @@ func importAELineItems(lines []goblubl.InvoiceLine, inv *bill.Invoice) {
 			case pint.AEItemTypeServices:
 				it.Key = org.ItemKeyServices
 			}
-			break
 		}
 	}
 }
@@ -882,22 +813,17 @@ func exportAELines(lines []goblubl.InvoiceLine, inv *bill.Invoice) {
 	}
 	standard := aeStandardRate(inv)
 	for i := range lines {
-		exportAELine(&lines[i], standard)
+		exportAEPrice(&lines[i])
+		if it := lines[i].Item; it != nil && it.ClassifiedTaxCategory != nil {
+			c := it.ClassifiedTaxCategory
+			c.Percent = aeRate(c.ID, c.Percent, standard)
+		}
 		if len(lines) == len(inv.Lines) {
 			exportAELineAmounts(&lines[i], inv.Lines[i], inv.Currency, rate)
 			exportAELineExemption(&lines[i], inv.Lines[i], inv.Tax)
 			exportAELineIdentities(&lines[i], inv.Lines[i])
-			exportAELineGoods(&lines[i], inv.Lines[i])
-			exportAELineItemType(&lines[i], inv.Lines[i])
+			exportAELineClassification(&lines[i], inv.Lines[i])
 		}
-	}
-}
-
-func exportAELine(line *goblubl.InvoiceLine, standard string) {
-	exportAEPrice(line)
-	if line.Item != nil && line.Item.ClassifiedTaxCategory != nil {
-		c := line.Item.ClassifiedTaxCategory
-		c.Percent = aeRate(c.ID, c.Percent, standard)
 	}
 }
 
@@ -931,9 +857,9 @@ func aeLineVAT(line *goblubl.InvoiceLine, l *bill.Line) (num.Amount, bool) {
 		return zero, true
 	}
 	switch line.Item.ClassifiedTaxCategory.ID.Value {
-	case taxCategoryExempt:
+	case en16931.TaxCategoryExempt.String():
 		return zero, false
-	case taxCategoryStandard:
+	case en16931.TaxCategoryStandard.String():
 		if c := l.Taxes.Get(tax.CategoryVAT); c != nil && c.Percent != nil {
 			return c.Percent.Of(*l.Total), true
 		}
@@ -1019,9 +945,9 @@ func aeRate(id *goblubl.IDType, percent *string, standard string) *string {
 		return percent
 	}
 	switch id.Value {
-	case taxCategoryExempt:
+	case en16931.TaxCategoryExempt.String():
 		return nil
-	case taxCategoryReverseCharge, taxCategoryMarginScheme:
+	case en16931.TaxCategoryReverseCharge.String(), taxCategoryMarginScheme:
 		rate := standard
 		return &rate
 	}
@@ -1037,23 +963,6 @@ func exportAEPartyTaxID(out *goblubl.Party, tID *tax.Identity) {
 		id := out.PartyTaxScheme[i].CompanyID
 		if id != nil && id.Value == prefixed {
 			id.Value = tID.Code.String()
-		}
-	}
-}
-
-func exportAEPartyIdentities(out *goblubl.Party, p *org.Party) {
-	if out == nil || p == nil {
-		return
-	}
-	exportAELegalIdentity(out, p)
-}
-
-func exportAETINIdentification(out *goblubl.Party) {
-	for i := range out.PartyIdentification {
-		id := out.PartyIdentification[i].ID
-		if id != nil && id.SchemeID != nil && *id.SchemeID == ae.IdentityTypeTIN.String() {
-			scheme := tinScheme.String()
-			id.SchemeID = &scheme
 		}
 	}
 }
@@ -1083,7 +992,7 @@ func setIdentityTypeAE(id *org.Identity, typ cbc.Code) bool {
 }
 
 func exportAELegalIdentity(out *goblubl.Party, p *org.Party) {
-	if out.PartyLegalEntity == nil || out.PartyLegalEntity.CompanyID == nil {
+	if out == nil || p == nil || out.PartyLegalEntity == nil || out.PartyLegalEntity.CompanyID == nil {
 		return
 	}
 	var id *org.Identity
@@ -1149,15 +1058,6 @@ func importAEPartyIdentities(in *goblubl.Party, p *org.Party, supplier bool) {
 	}
 }
 
-func importAETINIdentification(p *org.Party) {
-	for _, id := range p.Identities {
-		if id != nil && id.Scope == "" && id.Ext.Get(iso.ExtKeySchemeID) == tinScheme {
-			id.Type = ae.IdentityTypeTIN
-			id.Ext = id.Ext.Delete(iso.ExtKeySchemeID)
-		}
-	}
-}
-
 func importAELegalIdentity(id *org.Identity, cid *goblubl.IDType) {
 	if !setIdentityTypeAE(id, cbc.Code(strings.TrimSpace(*cid.SchemeAgencyID))) {
 		return
@@ -1174,31 +1074,13 @@ func importAELegalIdentity(id *org.Identity, cid *goblubl.IDType) {
 	}
 }
 
-func exportAETaxSubtotalExemptions(tt *goblubl.TaxTotal, inv *bill.Invoice) {
-	if inv == nil || inv.Totals == nil || inv.Totals.Taxes == nil {
-		return
-	}
-	var codes []cbc.Code
-	for _, cat := range inv.Totals.Taxes.Categories {
-		for _, r := range cat.Rates {
-			codes = append(codes, r.Ext.Get(pint.ExtKeyAEExemption))
-		}
-	}
-	if len(codes) != len(tt.TaxSubtotal) {
-		return
-	}
-	for i, code := range codes {
-		if code != "" {
-			v := code.String()
-			tt.TaxSubtotal[i].TaxCategory.TaxExemptionReasonCode = &v
-		}
-	}
-}
-
 func exportAETaxTotal(tt *goblubl.TaxTotal, standard string) {
 	for i := range tt.TaxSubtotal {
 		c := &tt.TaxSubtotal[i].TaxCategory
 		c.Percent = aeRate(c.ID, c.Percent, standard)
+		// PINT AE carries exemption codes and reasons on lines, allowances and charges only.
+		c.TaxExemptionReasonCode = nil
+		c.TaxExemptionReason = nil
 	}
 	tt.TaxSubtotal = mergeAETaxSubtotals(tt.TaxSubtotal)
 	if len(tt.TaxSubtotal) > 0 {
@@ -1207,7 +1089,7 @@ func exportAETaxTotal(tt *goblubl.TaxTotal, standard string) {
 	}
 }
 
-// Merges breakdowns sharing category and rate, dropping differing exemption codes or reasons.
+// Merges breakdowns sharing category and rate, which GOBL splits by exemption code.
 func mergeAETaxSubtotals(subtotals []goblubl.TaxSubtotal) []goblubl.TaxSubtotal {
 	var merged []goblubl.TaxSubtotal
 	for _, st := range subtotals {
@@ -1219,12 +1101,6 @@ func mergeAETaxSubtotals(subtotals []goblubl.TaxSubtotal) []goblubl.TaxSubtotal 
 		m := &merged[i]
 		m.TaxableAmount.Value = addAmounts(m.TaxableAmount.Value, st.TaxableAmount.Value)
 		m.TaxAmount.Value = addAmounts(m.TaxAmount.Value, st.TaxAmount.Value)
-		if !sameString(m.TaxCategory.TaxExemptionReasonCode, st.TaxCategory.TaxExemptionReasonCode) {
-			m.TaxCategory.TaxExemptionReasonCode = nil
-		}
-		if !sameString(m.TaxCategory.TaxExemptionReason, st.TaxCategory.TaxExemptionReason) {
-			m.TaxCategory.TaxExemptionReason = nil
-		}
 	}
 	return merged
 }
@@ -1257,13 +1133,6 @@ func samePercent(a, b *string) bool {
 		return *a == *b
 	}
 	return x.Equals(y)
-}
-
-func sameString(a, b *string) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return *a == *b
 }
 
 func sameScheme(a, b *goblubl.TaxScheme) bool {

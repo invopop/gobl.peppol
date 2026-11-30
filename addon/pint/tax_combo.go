@@ -111,7 +111,7 @@ func taxComboRules() *rules.Set {
 				),
 			),
 
-			// The Schematron doesn't check PINT AE's code list.
+			// Article 46 of the UAE VAT Decree-Law allows no other exemption reasons.
 			rules.Field("ext",
 				rules.Assert("08", fmt.Sprintf("VAT exemption reason (%s) must be one of PINT AE's: %s (code list Aligned-TaxExemptionCodes)", ExtKeyAEExemption, joinCodes(extensionCodesAE(ExtKeyAEExemption))),
 					tax.ExtensionHasValidCode(ExtKeyAEExemption),

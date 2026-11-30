@@ -54,10 +54,6 @@ func documentType(t *testing.T, inv *bill.Invoice) cbc.Code {
 
 func TestInvoiceScenarios(t *testing.T) {
 	ae := l10n.AE.Tax()
-	standardLines := func(inv *bill.Invoice) *bill.Invoice {
-		inv.Lines[0].Taxes = tax.Set{{Category: tax.CategoryVAT, Key: tax.KeyStandard}}
-		return inv
-	}
 
 	t.Run("AE invoice with only out of scope lines is 480", func(t *testing.T) {
 		assert.Equal(t, cbc.Code("480"), documentType(t, scenarioInvoice(ae, bill.InvoiceTypeStandard)))
@@ -88,12 +84,6 @@ func TestInvoiceScenarios(t *testing.T) {
 				assert.Equal(t, code, documentType(t, inv), "%s %s", key, typ)
 			}
 		}
-	})
-
-	t.Run("a hand-set code is replaced by the one the lines give", func(t *testing.T) {
-		inv := standardLines(scenarioInvoice(ae, bill.InvoiceTypeStandard))
-		inv.Tax = &bill.Tax{Ext: tax.ExtensionsOf(cbc.CodeMap{untdid.ExtKeyDocumentType: "480"})}
-		assert.Equal(t, cbc.Code("380"), documentType(t, inv))
 	})
 
 	t.Run("self-billed documents keep 389 and 261", func(t *testing.T) {

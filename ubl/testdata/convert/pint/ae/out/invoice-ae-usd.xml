@@ -118,7 +118,6 @@
       <cbc:TaxAmount currencyID="USD">0.00</cbc:TaxAmount>
       <cac:TaxCategory>
         <cbc:ID>E</cbc:ID>
-        <cbc:TaxExemptionReasonCode>DL8.46.3</cbc:TaxExemptionReasonCode>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>

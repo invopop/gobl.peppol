@@ -123,7 +123,6 @@
       <cbc:TaxAmount currencyID="AED">0.00</cbc:TaxAmount>
       <cac:TaxCategory>
         <cbc:ID>E</cbc:ID>
-        <cbc:TaxExemptionReason>Exempt supplies under Article 46 of the VAT Decree-Law</cbc:TaxExemptionReason>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>

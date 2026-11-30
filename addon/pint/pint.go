@@ -55,6 +55,7 @@ func init() {
 		norm.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
 			norm.For(normalizeInvoiceAE),
+			norm.For(normalizeIdentityAE),
 			norm.For(normalizeOrgItemAE),
 		),
 	)

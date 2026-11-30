@@ -95,11 +95,20 @@ func normalizeIdentitiesAE(inv *bill.Invoice) {
 				Type:  ae.IdentityTypeTIN,
 				Code:  tin,
 				Scope: org.IdentityScopeTax,
+				Ext:   tax.ExtensionsOf(cbc.CodeMap{iso.ExtKeySchemeID: tinScheme}),
 			})
 		}
 	}
 	setIdentityScopes(inv.Supplier, org.IdentityScopeLegal, org.IdentityScopeTax)
 	setIdentityScopes(inv.Customer, org.IdentityScopeLegal)
+}
+
+// normalizeIdentityAE gives TIN identities their ISO 6523 scheme, so they're written as 0235.
+func normalizeIdentityAE(id *org.Identity) {
+	if id == nil || id.Type != ae.IdentityTypeTIN || id.Ext.Has(iso.ExtKeySchemeID) {
+		return
+	}
+	id.Ext = id.Ext.Set(iso.ExtKeySchemeID, tinScheme)
 }
 
 func normalizeOrgItemAE(it *org.Item) {
