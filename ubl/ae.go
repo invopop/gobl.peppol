@@ -436,6 +436,9 @@ func importAETransactionType(in *goblubl.Invoice, inv *bill.Invoice) {
 			if inv.Ordering.Buyer == nil {
 				inv.Ordering.Buyer = new(org.Party)
 			}
+			for _, id := range ids {
+				id.Type = beneficiaryIdentityTypeAE(id.Code)
+			}
 			inv.Ordering.Buyer.Identities = append(inv.Ordering.Buyer.Identities, ids...)
 		}
 	}
@@ -447,9 +450,23 @@ func importAETransactionType(in *goblubl.Invoice, inv *bill.Invoice) {
 			if inv.Ordering.Seller == nil {
 				inv.Ordering.Seller = new(org.Party)
 			}
+			for _, id := range ids {
+				id.Type = ae.IdentityTypeTRN
+			}
 			inv.Ordering.Seller.Identities = append(ids, inv.Ordering.Seller.Identities...)
 		}
 	}
+}
+
+// beneficiaryIdentityTypeAE tells a TRN from a TIN by its length; anything else stays untyped for the rules to report.
+func beneficiaryIdentityTypeAE(code cbc.Code) cbc.Code {
+	switch {
+	case trnRegexp.MatchString(code.String()):
+		return ae.IdentityTypeTRN
+	case tinRegexp.MatchString(code.String()):
+		return ae.IdentityTypeTIN
+	}
+	return ""
 }
 
 func partyIdentities(p *goblubl.Party) []*org.Identity {
@@ -849,6 +866,7 @@ func importAEDeliveryPartyID(in *goblubl.Invoice, inv *bill.Invoice) {
 
 var (
 	trnRegexp             = regexp.MustCompile("^1[0-9]{14}$")
+	tinRegexp             = regexp.MustCompile("^1[0-9]{9}$")
 	transactionTypeRegexp = regexp.MustCompile("^[01]{8}$")
 )
 

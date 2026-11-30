@@ -100,16 +100,18 @@ UAE documents with the PINT addon are modelled as usual in GOBL, plus:
   `preceding`); construct them directly instead.
 - **Free trade zone and disclosed agent**: set the beneficiary ID (BTAE-01) in
   `ordering.buyer.identities` for free trade zone supplies (position 1,
-  `10000000`), and the principal's 15-digit UAE TRN ending in `03` (BTAE-14) in
-  `ordering.seller.identities` for disclosed agent billing (position 6,
-  `00000100`), one identity each. Only with the disclosed agent flag are the
-  `ordering.seller` identities written as the principal; the rest of
+  `10000000`), as an identity of type `TRN` or `TIN`, and the principal's TRN
+  (BTAE-14) in `ordering.seller.identities` for disclosed agent billing
+  (position 6, `00000100`), as an identity of type `TRN`, one identity each.
+  The AE regime checks the numbers. `TRN` identities are only for these two,
+  and are rejected on the supplier, customer, delivery receiver and payee:
+  a party's own TRN goes in its `tax_id`. Only with the disclosed agent flag
+  are the `ordering.seller` identities written as the principal; the rest of
   `ordering.seller` (name, tax ID, address) is still the tax representative.
 - **Left to the access point**: the fields each transaction type requires
-  (the beneficiary and principal IDs and the principal's TRN format, the
-  ordering period of summary invoices, the delivery address of e-commerce
+  (the beneficiary and principal IDs, the ordering period of summary invoices, the delivery address of e-commerce
   supplies and exports) aren't checked by GOBL, as their PINT AE rules
-  (IBR-007-AE, IBR-137-AE, IBR-132-AE, IBR-138-AE, IBR-142-AE, IBR-152-AE)
+  (IBR-007-AE, IBR-137-AE, IBR-138-AE, IBR-142-AE, IBR-152-AE)
   report them clearly.
 - **Reverse charge**: set the type of goods or services of each line item in
   the `peppol-pint-ae-goods-type` extension.
@@ -148,10 +150,12 @@ tax:
 ordering:
   buyer:
     identities:
-      - code: "189098765401003"
+      - type: "TRN"
+        code: "189098765201003"
   seller:
     identities:
-      - code: "155667745601003"
+      - type: "TRN"
+        code: "155667745601003"
 supplier:
   tax_id:
     country: "AE"

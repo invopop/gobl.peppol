@@ -4,7 +4,7 @@
 		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
 		"dig": {
 			"alg": "sha256",
-			"val": "fb6911a9ee8bdb8d7b9de607c642aafbc4cb93e7a2230981941f29a726beeef6"
+			"val": "4d8b07fcb0fc2f9a5ef170d18a87e57704a62cb34dae3dd461c395a65549ebeb"
 		},
 		"from": "iso6523-actorid-upis::0235:1357902467",
 		"to": "iso6523-actorid-upis::0235:1345678906"
@@ -127,7 +127,8 @@
 			"buyer": {
 				"identities": [
 					{
-						"code": "189098765401003"
+						"type": "TRN",
+						"code": "189098765201003"
 					}
 				]
 			}

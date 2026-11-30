@@ -54,11 +54,7 @@ func init() {
 		norm.For(normalizeTaxCombo),
 		norm.When(
 			is.InContext(tax.RegimeIn(regimesAE...)),
-			norm.For(normalizeTransactionTypeAE),
-			norm.For(normalizeExchangeRateAE),
-			norm.For(normalizeDeemedSupplyAE),
-			norm.For(normalizeSupplierAE),
-			norm.For(normalizeIdentityScopesAE),
+			norm.For(normalizeInvoiceAE),
 			norm.For(normalizeOrgItemAE),
 		),
 	)

@@ -778,3 +778,45 @@ func TestBillMarginSchemeRulesAE(t *testing.T) {
 		assert.Contains(t, out, faultMarginCharge)
 	})
 }
+
+func TestBillTRNIdentityRulesAE(t *testing.T) {
+	const (
+		faultSupplierTRN    = "GOBL-PEPPOL-PINT-BILL-INVOICE-43"
+		faultCustomerTRN    = "GOBL-PEPPOL-PINT-BILL-INVOICE-44"
+		faultBeneficiaryTyp = "GOBL-PEPPOL-PINT-BILL-INVOICE-45"
+		faultPrincipalTyp   = "GOBL-PEPPOL-PINT-BILL-INVOICE-46"
+		faultReceiverTRN    = "GOBL-PEPPOL-PINT-BILL-INVOICE-47"
+		faultPayeeTRN       = "GOBL-PEPPOL-PINT-BILL-INVOICE-48"
+	)
+
+	t.Run("supplier, customer, delivery receiver and payee can't have TRN identities", func(t *testing.T) {
+		trn := func() []*org.Identity { return []*org.Identity{{Type: ae.IdentityTypeTRN, Code: "155667745601003"}} }
+		inv := aeDocument(bill.InvoiceTypeStandard)
+		inv.Supplier.Identities = append(inv.Supplier.Identities, trn()...)
+		inv.Customer.Identities = append(inv.Customer.Identities, trn()...)
+		inv.Delivery = &bill.DeliveryDetails{Receiver: &org.Party{Name: "Warehouse", Identities: trn()}}
+		inv.Payment.Payee = &org.Party{Name: "Payee", Identities: trn()}
+		faults := aeFaults(t, inv)
+		assert.Contains(t, faults, faultSupplierTRN)
+		assert.Contains(t, faults, faultCustomerTRN)
+		assert.Contains(t, faults, faultReceiverTRN)
+		assert.Contains(t, faults, faultPayeeTRN)
+	})
+
+	t.Run("beneficiary is a TIN or TRN, principal a TRN", func(t *testing.T) {
+		inv := aeDocument(bill.InvoiceTypeStandard)
+		setAETaxExt(inv, pint.ExtKeyAETransactionType, "10000100")
+		inv.Ordering = &bill.Ordering{
+			Buyer:  &org.Party{Identities: []*org.Identity{{Code: "189098765201003"}}},
+			Seller: &org.Party{Identities: []*org.Identity{{Type: ae.IdentityTypeTIN, Code: "1556677456"}}},
+		}
+		faults := aeFaults(t, inv)
+		assert.Contains(t, faults, faultBeneficiaryTyp)
+		assert.Contains(t, faults, faultPrincipalTyp)
+
+		inv.Ordering.Buyer.Identities[0].Type = ae.IdentityTypeTIN
+		inv.Ordering.Buyer.Identities[0].Code = "1890987652"
+		inv.Ordering.Seller.Identities[0] = &org.Identity{Type: ae.IdentityTypeTRN, Code: "155667745601003"}
+		assert.Empty(t, aeFaults(t, inv))
+	})
+}

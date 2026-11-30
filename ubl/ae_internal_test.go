@@ -243,14 +243,14 @@ func TestExportAETransactionType(t *testing.T) {
 				pint.ExtKeyAETransactionType: "10000100",
 			})},
 			Ordering: &bill.Ordering{
-				Buyer:  &org.Party{Identities: []*org.Identity{{Code: "189098765401003"}}},
+				Buyer:  &org.Party{Identities: []*org.Identity{{Code: "189098765201003"}}},
 				Seller: seller,
 			},
 		}
 		exportAETransactionType(out, inv)
 		assert.Equal(t, "10000100", out.ProfileExecutionID)
 		require.NotNil(t, out.BuyerCustomerParty)
-		assert.Equal(t, "189098765401003", out.BuyerCustomerParty.Party.PartyIdentification[0].ID.Value)
+		assert.Equal(t, "189098765201003", out.BuyerCustomerParty.Party.PartyIdentification[0].ID.Value)
 		require.NotNil(t, out.SellerSupplierParty)
 		assert.Equal(t, "155667745601003", out.SellerSupplierParty.Party.PartyIdentification[0].ID.Value)
 		assert.Nil(t, out.TaxRepresentativeParty)
@@ -318,7 +318,7 @@ func TestImportAETransactionType(t *testing.T) {
 		inv := new(bill.Invoice)
 		in := &goblubl.Invoice{
 			ProfileExecutionID:  "10000100",
-			BuyerCustomerParty:  &goblubl.CustomerParty{Party: identifiedParty("189098765401003")},
+			BuyerCustomerParty:  &goblubl.CustomerParty{Party: identifiedParty("189098765201003")},
 			SellerSupplierParty: &goblubl.SupplierParty{Party: identifiedParty("155667745601003")},
 		}
 		importAETransactionType(in, inv)
@@ -327,7 +327,7 @@ func TestImportAETransactionType(t *testing.T) {
 		require.NotNil(t, inv.Ordering)
 		require.NotNil(t, inv.Ordering.Buyer)
 		require.Len(t, inv.Ordering.Buyer.Identities, 1)
-		assert.Equal(t, cbc.Code("189098765401003"), inv.Ordering.Buyer.Identities[0].Code)
+		assert.Equal(t, cbc.Code("189098765201003"), inv.Ordering.Buyer.Identities[0].Code)
 		require.NotNil(t, inv.Ordering.Seller)
 		require.Len(t, inv.Ordering.Seller.Identities, 1)
 		assert.Equal(t, cbc.Code("155667745601003"), inv.Ordering.Seller.Identities[0].Code)

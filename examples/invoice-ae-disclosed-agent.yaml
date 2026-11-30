@@ -15,7 +15,8 @@ tax:
 ordering:
   seller:
     identities:
-      - code: "155667745601003"
+      - type: "TRN"
+        code: "155667745601003"
 
 supplier:
   name: "Disclosed Billing Agent LLC"

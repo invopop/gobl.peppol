@@ -15,14 +15,28 @@ import (
 	"github.com/invopop/gobl/tax"
 )
 
-// normalizeExchangeRateAE caps the AED exchange rate at 6 decimals (IBR-002-AE).
-func normalizeExchangeRateAE(inv *bill.Invoice) {
-	if inv == nil || inv.Currency == currency.AED {
+// beneficiaryIdentityTypesAE are the identity types a free trade zone beneficiary ID can have.
+var beneficiaryIdentityTypesAE = []cbc.Code{ae.IdentityTypeTIN, ae.IdentityTypeTRN}
+
+// normalizeInvoiceAE prepares UAE invoices for PINT AE.
+func normalizeInvoiceAE(inv *bill.Invoice) {
+	if inv == nil {
 		return
 	}
-	if rate := currency.MatchExchangeRate(inv.ExchangeRates, inv.Currency, currency.AED); rate != nil {
-		rate.Amount = rate.Amount.RescaleDown(6)
+	if inv.Tax == nil {
+		inv.Tax = new(bill.Tax)
 	}
+	inv.Tax.Ext = inv.Tax.Ext.SetIfEmpty(ExtKeyAETransactionType, "00000000")
+	// The rate to AED has at most 6 decimals (IBR-002-AE).
+	if inv.Currency != currency.AED {
+		if rate := currency.MatchExchangeRate(inv.ExchangeRates, inv.Currency, currency.AED); rate != nil {
+			rate.Amount = rate.Amount.RescaleDown(6)
+		}
+	}
+	deemedSupplyEndpointAE(inv)
+	supplierTINAE(inv.Supplier)
+	setIdentityScopes(inv.Supplier, org.IdentityScopeLegal, org.IdentityScopeTax)
+	setIdentityScopes(inv.Customer, org.IdentityScopeLegal)
 }
 
 func billInvoiceRulesAE() rules.Def {
@@ -327,6 +341,56 @@ func billInvoiceRulesAE() rules.Def {
 					),
 				)),
 			)),
+		),
+
+		// TRN identities are only for the beneficiary and principal; a party's own TRN is its tax ID.
+		rules.Field("supplier",
+			rules.Field("identities", rules.Each(
+				rules.Assert("43", fmt.Sprintf("supplier identity can't be of type %s: the supplier's TRN goes in supplier.tax_id", ae.IdentityTypeTRN),
+					is.Not(org.IdentityTypeIn(ae.IdentityTypeTRN)),
+				),
+			)),
+		),
+		rules.Field("customer",
+			rules.Field("identities", rules.Each(
+				rules.Assert("44", fmt.Sprintf("customer identity can't be of type %s: the customer's TRN goes in customer.tax_id", ae.IdentityTypeTRN),
+					is.Not(org.IdentityTypeIn(ae.IdentityTypeTRN)),
+				),
+			)),
+		),
+		rules.Field("ordering",
+			rules.Field("buyer",
+				rules.Field("identities", rules.Each(
+					rules.Assert("45", fmt.Sprintf("beneficiary ID in ordering.buyer.identities must be of type %s (BTAE-01)", joinCodes(beneficiaryIdentityTypesAE)),
+						org.IdentityTypeIn(beneficiaryIdentityTypesAE...),
+					),
+				)),
+			),
+			rules.Field("seller",
+				rules.Field("identities", rules.Each(
+					rules.Assert("46", fmt.Sprintf("principal ID in ordering.seller.identities must be of type %s (BTAE-14)", ae.IdentityTypeTRN),
+						org.IdentityTypeIn(ae.IdentityTypeTRN),
+					),
+				)),
+			),
+		),
+		rules.Field("delivery",
+			rules.Field("receiver",
+				rules.Field("identities", rules.Each(
+					rules.Assert("47", fmt.Sprintf("delivery receiver identity can't be of type %s: the receiver's TRN goes in delivery.receiver.tax_id", ae.IdentityTypeTRN),
+						is.Not(org.IdentityTypeIn(ae.IdentityTypeTRN)),
+					),
+				)),
+			),
+		),
+		rules.Field("payment",
+			rules.Field("payee",
+				rules.Field("identities", rules.Each(
+					rules.Assert("48", fmt.Sprintf("payment.payee identity can't be of type %s", ae.IdentityTypeTRN),
+						is.Not(org.IdentityTypeIn(ae.IdentityTypeTRN)),
+					),
+				)),
+			),
 		),
 	)
 }

@@ -15,7 +15,8 @@ tax:
 ordering:
   buyer:
     identities:
-      - code: "189098765401003"
+      - type: "TRN"
+        code: "189098765201003"
 
 supplier:
   name: "Free Zone Trading LLC"

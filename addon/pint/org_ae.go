@@ -40,71 +40,6 @@ var emirateCodesAE = []cbc.Code{
 	"AUH", "DXB", "SHJ", "UAQ", "FUJ", "AJM", "RAK",
 }
 
-// normalizeDeemedSupplyAE sets the predefined UAE deemed supply endpoint (PINT AE BIS 1.5.3, IBT-049).
-func normalizeDeemedSupplyAE(inv *bill.Invoice) {
-	if inv == nil || inv.Customer == nil || !ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)).DeemedSupply {
-		return
-	}
-	inv.Customer.Endpoints = []*org.Endpoint{
-		{URI: cbc.URI(iso.ActorIDScheme + "::" + tinScheme.String() + ":" + endpointDeemedSupply)},
-	}
-	if len(inv.Customer.Inboxes) == 0 {
-		return
-	}
-	var inboxes []*org.Inbox
-	replaced := false
-	for _, ib := range inv.Customer.Inboxes {
-		if ib == nil {
-			continue
-		}
-		if ib.Key == org.InboxKeyPeppol || ib.Scheme != cbc.CodeEmpty {
-			if !replaced {
-				ib.Scheme = tinScheme
-				ib.Code = endpointDeemedSupply
-				inboxes = append(inboxes, ib)
-				replaced = true
-			}
-			continue
-		}
-		inboxes = append(inboxes, ib)
-	}
-	inv.Customer.Inboxes = inboxes
-}
-
-// TODO: derive the customer's endpoint from its TRN too.
-func normalizeSupplierAE(inv *bill.Invoice) {
-	if inv == nil || inv.Supplier == nil {
-		return
-	}
-	p := inv.Supplier
-	tin := supplierTIN(p)
-	if tin == "" {
-		return
-	}
-	if !slices.ContainsFunc(p.Identities, func(id *org.Identity) bool {
-		return id != nil && (id.Type == ae.IdentityTypeTIN || id.Scope == org.IdentityScopeTax)
-	}) {
-		p.Identities = append(p.Identities, &org.Identity{
-			Type:  ae.IdentityTypeTIN,
-			Code:  tin,
-			Scope: org.IdentityScopeTax,
-		})
-	}
-	if len(p.Endpoints) == 0 && len(p.Inboxes) == 0 {
-		p.Endpoints = append(p.Endpoints, &org.Endpoint{
-			URI: cbc.URI(iso.ActorIDScheme + "::" + tinScheme.String() + ":" + tin.String()),
-		})
-	}
-}
-
-func normalizeIdentityScopesAE(inv *bill.Invoice) {
-	if inv == nil {
-		return
-	}
-	setIdentityScopes(inv.Supplier, org.IdentityScopeLegal, org.IdentityScopeTax)
-	setIdentityScopes(inv.Customer, org.IdentityScopeLegal)
-}
-
 func normalizeOrgItemAE(it *org.Item) {
 	if it == nil {
 		return
@@ -193,6 +128,63 @@ func orgItemRulesAE() *rules.Set {
 			),
 		),
 	)
+}
+
+// deemedSupplyEndpointAE sets the predefined UAE deemed supply endpoint (PINT AE BIS 1.5.3, IBT-049).
+func deemedSupplyEndpointAE(inv *bill.Invoice) {
+	if inv == nil || inv.Customer == nil || !ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)).DeemedSupply {
+		return
+	}
+	inv.Customer.Endpoints = []*org.Endpoint{
+		{URI: cbc.URI(iso.ActorIDScheme + "::" + tinScheme.String() + ":" + endpointDeemedSupply)},
+	}
+	if len(inv.Customer.Inboxes) == 0 {
+		return
+	}
+	var inboxes []*org.Inbox
+	replaced := false
+	for _, ib := range inv.Customer.Inboxes {
+		if ib == nil {
+			continue
+		}
+		if ib.Key == org.InboxKeyPeppol || ib.Scheme != cbc.CodeEmpty {
+			if !replaced {
+				ib.Scheme = tinScheme
+				ib.Code = endpointDeemedSupply
+				inboxes = append(inboxes, ib)
+				replaced = true
+			}
+			continue
+		}
+		inboxes = append(inboxes, ib)
+	}
+	inv.Customer.Inboxes = inboxes
+}
+
+// supplierTINAE adds the supplier's TIN identity and 0235 endpoint when missing.
+// TODO: derive the customer's endpoint from its TRN too.
+func supplierTINAE(p *org.Party) {
+	if p == nil {
+		return
+	}
+	tin := supplierTIN(p)
+	if tin == "" {
+		return
+	}
+	if !slices.ContainsFunc(p.Identities, func(id *org.Identity) bool {
+		return id != nil && (id.Type == ae.IdentityTypeTIN || id.Scope == org.IdentityScopeTax)
+	}) {
+		p.Identities = append(p.Identities, &org.Identity{
+			Type:  ae.IdentityTypeTIN,
+			Code:  tin,
+			Scope: org.IdentityScopeTax,
+		})
+	}
+	if len(p.Endpoints) == 0 && len(p.Inboxes) == 0 {
+		p.Endpoints = append(p.Endpoints, &org.Endpoint{
+			URI: cbc.URI(iso.ActorIDScheme + "::" + tinScheme.String() + ":" + tin.String()),
+		})
+	}
 }
 
 func partyEndpointID(p *org.Party) (cbc.Code, string) {

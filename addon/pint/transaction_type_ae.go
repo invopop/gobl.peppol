@@ -28,16 +28,6 @@ var transactionTypeFlags = []func(*AETransactionType) *bool{
 	func(t *AETransactionType) *bool { return &t.Export },
 }
 
-func normalizeTransactionTypeAE(inv *bill.Invoice) {
-	if inv == nil {
-		return
-	}
-	if inv.Tax == nil {
-		inv.Tax = new(bill.Tax)
-	}
-	inv.Tax.Ext = inv.Tax.Ext.SetIfEmpty(ExtKeyAETransactionType, "00000000")
-}
-
 // ParseAETransactionType reads the 8 binary flags of a PINT AE transaction type code.
 func ParseAETransactionType(code cbc.Code) AETransactionType {
 	var t AETransactionType
