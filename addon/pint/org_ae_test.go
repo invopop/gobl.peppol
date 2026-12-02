@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestNormalizeDeemedSupplyAE(t *testing.T) {
+func TestNormalizeDeemedSupplyEndpointAE(t *testing.T) {
 	want := []*org.Endpoint{{URI: "iso6523-actorid-upis::0235:9900000097"}}
 	normalize := func(regime l10n.TaxCountryCode, inv *bill.Invoice) {
 		norm.Normalize(inv, tax.AddonContext(en16931.V2017, pint.V1), tax.RegimeContext(regime))
@@ -36,7 +36,7 @@ func TestNormalizeDeemedSupplyAE(t *testing.T) {
 		assert.Equal(t, want, inv.Customer.Endpoints)
 	})
 
-	t.Run("overrides existing customer endpoints", func(t *testing.T) {
+	t.Run("overrides existing customer endpoints and stays idempotent", func(t *testing.T) {
 		inv := &bill.Invoice{
 			Tax: deemedTax(),
 			Customer: &org.Party{
@@ -46,31 +46,8 @@ func TestNormalizeDeemedSupplyAE(t *testing.T) {
 		}
 		normalize(l10n.AE.Tax(), inv)
 		assert.Equal(t, want, inv.Customer.Endpoints)
-	})
-
-	t.Run("overrides endpoint and Peppol inbox while keeping non-Peppol inboxes, and stays idempotent", func(t *testing.T) {
-		inv := &bill.Invoice{
-			Tax: deemedTax(),
-			Customer: &org.Party{
-				Name: "Buyer",
-				Inboxes: []*org.Inbox{
-					{Email: "buyer@example.com"},
-					{Key: org.InboxKeyPeppol, Scheme: "0235", Code: "1345678906"},
-					{Scheme: "0088", Code: "1234567890128"},
-				},
-			},
-		}
-		wantInboxes := []*org.Inbox{
-			{Email: "buyer@example.com"},
-			{Key: org.InboxKeyPeppol, Scheme: "0235", Code: "9900000097"},
-		}
 		normalize(l10n.AE.Tax(), inv)
 		assert.Equal(t, want, inv.Customer.Endpoints)
-		assert.Equal(t, wantInboxes, inv.Customer.Inboxes)
-		// Second pass must remain idempotent and not re-append from the inbox.
-		normalize(l10n.AE.Tax(), inv)
-		assert.Equal(t, want, inv.Customer.Endpoints)
-		assert.Equal(t, wantInboxes, inv.Customer.Inboxes)
 	})
 
 	t.Run("leaves customer untouched without the deemed supply flag or outside AE", func(t *testing.T) {
@@ -90,9 +67,7 @@ func TestNormalizeDeemedSupplyAE(t *testing.T) {
 	})
 }
 
-func TestNormalizeSupplierAE(t *testing.T) {
-	// normalize returns the supplier after normalizing an invoice under the
-	// regime.
+func TestNormalizeSupplierEndpointAE(t *testing.T) {
 	normalize := func(regime l10n.TaxCountryCode, p *org.Party) *org.Party {
 		inv := &bill.Invoice{Supplier: p}
 		norm.Normalize(inv, tax.AddonContext(en16931.V2017, pint.V1), tax.RegimeContext(regime))
@@ -135,12 +110,6 @@ func TestNormalizeSupplierAE(t *testing.T) {
 		p = trn()
 		p.Endpoints = []*org.Endpoint{ownEndpoint}
 		assert.Equal(t, []*org.Identity{own}, normalize(l10n.AE.Tax(), p).Identities, "from the endpoint")
-
-		p = trn()
-		p.Inboxes = []*org.Inbox{{Scheme: "0235", Code: "1234567897"}}
-		got := normalize(l10n.AE.Tax(), p)
-		assert.Equal(t, []*org.Identity{own}, got.Identities, "from the inbox")
-		assert.Empty(t, got.Endpoints, "from the inbox")
 	})
 
 	t.Run("an endpoint under another scheme is kept and leaves the TRN's", func(t *testing.T) {
@@ -151,14 +120,16 @@ func TestNormalizeSupplierAE(t *testing.T) {
 		assert.Len(t, got.Endpoints, 1)
 	})
 
-	t.Run("an email endpoint or inbox is kept, without the UAE Peppol endpoint", func(t *testing.T) {
+	t.Run("an email endpoint is kept, without the UAE Peppol endpoint", func(t *testing.T) {
 		p := trn()
 		p.Endpoints = []*org.Endpoint{{URI: "mailto:billing@example.com"}}
 		assert.NotContains(t, normalize(l10n.AE.Tax(), p).Endpoints, tinEndpoint)
+	})
 
-		p = trn()
+	t.Run("an email inbox does not block deriving the UAE Peppol endpoint", func(t *testing.T) {
+		p := trn()
 		p.Inboxes = []*org.Inbox{{Email: "billing@example.com"}}
-		assert.Empty(t, normalize(l10n.AE.Tax(), p).Endpoints)
+		assert.Equal(t, []*org.Endpoint{tinEndpoint}, normalize(l10n.AE.Tax(), p).Endpoints)
 	})
 
 	t.Run("a tax ID without a code or from another country gives nothing", func(t *testing.T) {

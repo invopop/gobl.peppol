@@ -23,9 +23,9 @@ const (
 
 // Predefined UAE Peppol endpoint codes (PINT AE BIS 1.5.3, IBT-049).
 const (
-	endpointDeemedSupply     = "9900000097"
-	endpointNoPeppolID       = "9900000098"
-	endpointNoPeppolIDExport = "9900000099"
+	endpointDeemedSupply        = "9900000097"
+	endpointBuyerNotInScope     = "9900000098"
+	endpointExportNotRegistered = "9900000099"
 )
 
 var identityTypesAE = []cbc.Code{
@@ -38,47 +38,28 @@ var emirateCodesAE = []cbc.Code{
 	"AUH", "DXB", "SHJ", "UAQ", "FUJ", "AJM", "RAK",
 }
 
-// normalizeEndpointsAE gives the supplier its 0235:<TIN> endpoint when it has none,
-// and the customer of a deemed supply the predefined endpoint (PINT AE BIS 1.5.3, IBT-049).
-// TODO: derive the customer's endpoint from its TRN too.
-func normalizeEndpointsAE(inv *bill.Invoice) {
-	if inv == nil {
+var emiratePatternAE = "^(" + strings.Join(cbc.CodeStrings(emirateCodesAE), "|") + ")$"
+
+// normalizeSupplierEndpointAE gives the supplier its 0235:<TIN> endpoint when it has none.
+func normalizeSupplierEndpointAE(inv *bill.Invoice) {
+	if inv == nil || inv.Supplier == nil || len(inv.Supplier.Endpoints) > 0 {
 		return
 	}
-	if p := inv.Supplier; p != nil && len(p.Endpoints) == 0 && len(p.Inboxes) == 0 {
-		if tin := supplierTIN(p); tin != "" {
-			p.Endpoints = append(p.Endpoints, &org.Endpoint{
-				URI: cbc.URI(iso.ActorIDScheme + "::" + tinScheme.String() + ":" + tin.String()),
-			})
-		}
+	if tin := supplierTIN(inv.Supplier); tin != "" {
+		inv.Supplier.Endpoints = append(inv.Supplier.Endpoints, &org.Endpoint{
+			URI: cbc.URI(iso.ActorIDScheme + "::" + tinScheme.String() + ":" + tin.String()),
+		})
 	}
-	if inv.Customer == nil || !ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)).DeemedSupply {
+}
+
+// normalizeDeemedSupplyEndpointAE sets the predefined customer endpoint on deemed supplies (PINT AE BIS 1.5.3, IBT-049).
+func normalizeDeemedSupplyEndpointAE(inv *bill.Invoice) {
+	if inv == nil || inv.Customer == nil || !ParseAETransactionType(inv.Tax.GetExt(ExtKeyAETransactionType)).DeemedSupply {
 		return
 	}
 	inv.Customer.Endpoints = []*org.Endpoint{
 		{URI: cbc.URI(iso.ActorIDScheme + "::" + tinScheme.String() + ":" + endpointDeemedSupply)},
 	}
-	if len(inv.Customer.Inboxes) == 0 {
-		return
-	}
-	var inboxes []*org.Inbox
-	replaced := false
-	for _, ib := range inv.Customer.Inboxes {
-		if ib == nil {
-			continue
-		}
-		if ib.Key == org.InboxKeyPeppol || ib.Scheme != cbc.CodeEmpty {
-			if !replaced {
-				ib.Scheme = tinScheme
-				ib.Code = endpointDeemedSupply
-				inboxes = append(inboxes, ib)
-				replaced = true
-			}
-			continue
-		}
-		inboxes = append(inboxes, ib)
-	}
-	inv.Customer.Inboxes = inboxes
 }
 
 // normalizeIdentitiesAE gives the supplier its TIN identity when missing, and scopes UAE identities.
@@ -129,11 +110,11 @@ func orgPartyRulesAE() *rules.Set {
 			is.InContext(tax.RegimeIn(regimesAE...)),
 			// IBR-183-AE exempts other 1XXXXXXXXX endpoints, but IBR-180-AE still requires a type.
 			rules.When(
-				is.Func(fmt.Sprintf("has UAE Peppol endpoint other than %s or %s", endpointNoPeppolID, endpointNoPeppolIDExport), partyHasNonPredefinedUAEEndpoint),
+				is.Func(fmt.Sprintf("has UAE Peppol endpoint other than %s or %s", endpointBuyerNotInScope, endpointExportNotRegistered), partyHasNonPredefinedUAEEndpoint),
 				rules.Field("identities", rules.Each(
 					rules.When(
 						is.Func("legal scope", identityScopeIn(org.IdentityScopeLegal)),
-						rules.Assert("01", fmt.Sprintf("party legal identity must be a trade license, Emirates ID, passport or Cabinet Decision with a UAE Peppol endpoint other than %s or %s (IBR-173-AE, IBR-181-AE, IBR-180-AE, IBR-183-AE)", endpointNoPeppolID, endpointNoPeppolIDExport),
+						rules.Assert("01", fmt.Sprintf("party legal identity must be a trade license, Emirates ID, passport or Cabinet Decision with a UAE Peppol endpoint other than %s or %s (IBR-173-AE, IBR-181-AE, IBR-180-AE, IBR-183-AE)", endpointBuyerNotInScope, endpointExportNotRegistered),
 							is.Or(org.IdentityKeyIn(org.IdentityKeyPassport), org.IdentityTypeIn(identityTypesAE...)),
 						),
 					),
@@ -151,7 +132,7 @@ func orgAddressRulesAE() *rules.Set {
 				is.Func("UAE address", addressIsAE),
 				rules.Field("region",
 					rules.Assert("01", fmt.Sprintf("address region must be an emirate code (%s) when the country is AE (IBR-128-AE)", joinCodes(emirateCodesAE)),
-						is.Present, is.Matches("^("+strings.Join(cbc.CodeStrings(emirateCodesAE), "|")+")$"),
+						is.Present, is.Matches(emiratePatternAE),
 					),
 				),
 			),
@@ -209,14 +190,6 @@ func partyEndpointID(p *org.Party) (cbc.Code, string) {
 			return cbc.Code(scheme), code
 		}
 	}
-	for _, ib := range p.Inboxes {
-		if ib == nil {
-			continue
-		}
-		if ib.Scheme != "" {
-			return ib.Scheme, ib.Code.String()
-		}
-	}
 	return "", ""
 }
 
@@ -226,7 +199,7 @@ func partyHasNonPredefinedUAEEndpoint(val any) bool {
 		return false
 	}
 	scheme, code := partyEndpointID(p)
-	return scheme == tinScheme && code != endpointNoPeppolID && code != endpointNoPeppolIDExport
+	return scheme == tinScheme && code != endpointBuyerNotInScope && code != endpointExportNotRegistered
 }
 
 func supplierTIN(p *org.Party) cbc.Code {

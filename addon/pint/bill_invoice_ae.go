@@ -33,7 +33,8 @@ func normalizeInvoiceAE(inv *bill.Invoice) {
 			rate.Amount = rate.Amount.RescaleDown(6)
 		}
 	}
-	normalizeEndpointsAE(inv)
+	normalizeSupplierEndpointAE(inv)
+	normalizeDeemedSupplyEndpointAE(inv)
 	normalizeIdentitiesAE(inv)
 }
 
@@ -47,26 +48,26 @@ func billInvoiceRulesAE() rules.Def {
 			rules.Field("addresses",
 				rules.Each(
 					rules.Field("street",
-						rules.Assert("10", "invoice supplier address street is required (IBR-143-AE)", is.Present),
+						rules.Assert("08", "invoice supplier address street is required (IBR-143-AE)", is.Present),
 					),
 					rules.Field("locality",
-						rules.Assert("11", "invoice supplier address city is required (IBR-143-AE)", is.Present),
+						rules.Assert("09", "invoice supplier address city is required (IBR-143-AE)", is.Present),
 					),
 					rules.Field("region",
-						rules.Assert("12", "invoice supplier address region is required (IBR-143-AE)", is.Present),
+						rules.Assert("10", "invoice supplier address region is required (IBR-143-AE)", is.Present),
 					),
 				),
 			),
 			// IBR-150-AE only applies with a 0235 endpoint, which every UAE Peppol participant has (UAE PASR).
 			rules.Field("identities",
-				rules.Assert("13", "invoice supplier legal identity is required (IBR-150-AE)",
+				rules.Assert("11", "invoice supplier legal identity is required (IBR-150-AE)",
 					is.Func("has legal scope identity", identitiesScopeIn(org.IdentityScopeLegal)),
 				),
 			),
 			rules.Field("identities", rules.Each(
 				rules.When(
 					is.Func("tax scope", identityScopeIn(org.IdentityScopeTax)),
-					rules.Assert("14", "invoice supplier tax scope identity must be a TIN (IBR-148-AE)",
+					rules.Assert("12", "invoice supplier tax scope identity must be a TIN (IBR-148-AE)",
 						org.IdentityTypeIn(ae.IdentityTypeTIN),
 					),
 				),
@@ -78,25 +79,25 @@ func billInvoiceRulesAE() rules.Def {
 			rules.Field("addresses",
 				rules.Each(
 					rules.Field("street",
-						rules.Assert("15", "invoice customer address street is required (IBR-144-AE)", is.Present),
+						rules.Assert("13", "invoice customer address street is required (IBR-144-AE)", is.Present),
 					),
 					rules.Field("locality",
-						rules.Assert("16", "invoice customer address city is required (IBR-144-AE)", is.Present),
+						rules.Assert("14", "invoice customer address city is required (IBR-144-AE)", is.Present),
 					),
 					rules.Field("region",
-						rules.Assert("17", "invoice customer address region is required (IBR-144-AE)", is.Present),
+						rules.Assert("15", "invoice customer address region is required (IBR-144-AE)", is.Present),
 					),
 				),
 			),
 		),
 
 		// AE currency
-		rules.Assert("18", "invoice exchange rates must include a rate from the invoice currency to AED (IBR-159-AE)",
+		rules.Assert("16", "invoice exchange rates must include a rate from the invoice currency to AED (IBR-159-AE)",
 			currency.CanConvertTo(currency.AED),
 		),
 
 		// AE VAT point date
-		rules.Assert("19", "invoice value date (VAT point date) must be before the issue date (IBR-141-AE)",
+		rules.Assert("17", "invoice value date (VAT point date) must be before the issue date (IBR-141-AE)",
 			is.Func("VAT point date before issue date", pointDateBeforeIssueDate),
 		),
 
@@ -107,11 +108,11 @@ func billInvoiceRulesAE() rules.Def {
 				is.Func("deemed supply", invoiceTransactionType(func(t AETransactionType) bool { return t.DeemedSupply })),
 			)),
 			rules.Field("payment",
-				rules.Assert("20", "invoice payment details required, except on credit notes and deemed supplies (IBR-191-AE)",
+				rules.Assert("18", "invoice payment details required, except on credit notes and deemed supplies (IBR-191-AE)",
 					is.Present,
 				),
 				rules.Field("instructions",
-					rules.Assert("21", "invoice payment instructions required, except on credit notes and deemed supplies (IBR-191-AE)",
+					rules.Assert("19", "invoice payment instructions required, except on credit notes and deemed supplies (IBR-191-AE)",
 						is.Present,
 					),
 				),
@@ -128,11 +129,11 @@ func billInvoiceRulesAE() rules.Def {
 				is.Func("amount due is positive", invoiceIsDue),
 				rules.Field("payment",
 					rules.Field("terms",
-						rules.Assert("22", "invoice payment terms are required when the amount due is positive, except on credit notes and deemed supplies (IBR-127-AE)",
+						rules.Assert("20", "invoice payment terms are required when the amount due is positive, except on credit notes and deemed supplies (IBR-127-AE)",
 							is.Present,
 						),
 						rules.Field("due_dates",
-							rules.Assert("23", "invoice payment terms due date is required when the amount due is positive, except on credit notes and deemed supplies (IBR-127-AE)",
+							rules.Assert("21", "invoice payment terms due date is required when the amount due is positive, except on credit notes and deemed supplies (IBR-127-AE)",
 								is.Present,
 							),
 						),
@@ -146,7 +147,7 @@ func billInvoiceRulesAE() rules.Def {
 			is.Not(is.Func("document type is invoice outside scope or credit note related to goods and services",
 				invoiceExtIn(untdid.ExtKeyDocumentType, docTypeInvoiceOutsideScope, docTypeCreditNoteGoodsServices))),
 			rules.Field("supplier",
-				rules.Assert("24", "invoice supplier tax ID code is required, except on outside scope documents (IBR-134-AE)",
+				rules.Assert("22", "invoice supplier tax ID code is required, except on outside scope documents (IBR-134-AE)",
 					org.PartyHasTaxIDCode(),
 				),
 			),
@@ -158,7 +159,7 @@ func billInvoiceRulesAE() rules.Def {
 				invoiceExtIn(untdid.ExtKeyDocumentType, docTypeInvoiceOutsideScope, docTypeCreditNoteGoodsServices)),
 			rules.Field("customer",
 				rules.Field("identities",
-					rules.Assert("25", "invoice customer legal identity is required on outside scope documents or credit notes related to goods and services (IBR-136-AE)",
+					rules.Assert("23", "invoice customer legal identity is required on outside scope documents or credit notes related to goods and services (IBR-136-AE)",
 						is.Func("has legal scope identity", identitiesScopeIn(org.IdentityScopeLegal)),
 					),
 				),
@@ -170,19 +171,8 @@ func billInvoiceRulesAE() rules.Def {
 		rules.When(
 			bill.InvoiceTypeIn(bill.InvoiceTypeCreditNote),
 			rules.Field("value_date",
-				rules.Assert("26", "invoice value date (VAT point date) must not be set on credit notes (IBR-124-AE)",
+				rules.Assert("24", "invoice value date (VAT point date) must not be set on credit notes (IBR-124-AE)",
 					is.Not(is.Present),
-				),
-			),
-		),
-		// Our own limit, not a PINT rule: BTAE-03 is cac:DiscrepancyResponse, which UBL only has on credit notes.
-		rules.When(
-			is.Not(bill.InvoiceTypeIn(bill.InvoiceTypeCreditNote)),
-			rules.Field("tax",
-				rules.Field("ext",
-					rules.Assert("27", fmt.Sprintf("invoice tax extension %s must only be set on credit notes (BTAE-03)", ExtKeyAECreditNoteReason),
-						tax.ExtensionsExclude(ExtKeyAECreditNoteReason),
-					),
 				),
 			),
 		),
@@ -192,7 +182,7 @@ func billInvoiceRulesAE() rules.Def {
 				invoiceExtIn(untdid.ExtKeyDocumentType, docTypeCreditNote, docTypeCreditNoteGoodsServices)),
 			rules.Field("tax",
 				rules.Field("ext",
-					rules.Assert("28", fmt.Sprintf("invoice tax extension %s is required on credit notes (IBR-158-AE)", ExtKeyAECreditNoteReason),
+					rules.Assert("25", fmt.Sprintf("invoice tax extension %s is required on credit notes (IBR-158-AE)", ExtKeyAECreditNoteReason),
 						tax.ExtensionsRequire(ExtKeyAECreditNoteReason),
 					),
 				),
@@ -200,7 +190,7 @@ func billInvoiceRulesAE() rules.Def {
 			rules.When(
 				is.Func("volume discount", invoiceExtIn(ExtKeyAECreditNoteReason, AECreditNoteReasonVolumeDiscount)),
 				rules.Field("preceding",
-					rules.Assert("29", "invoice preceding reference must not be set on volume discount credit notes (IBR-055-AE)",
+					rules.Assert("26", "invoice preceding reference must not be set on volume discount credit notes (IBR-055-AE)",
 						is.Not(is.Present),
 					),
 				),
@@ -208,7 +198,7 @@ func billInvoiceRulesAE() rules.Def {
 			rules.When(
 				is.Not(is.Func("volume discount", invoiceExtIn(ExtKeyAECreditNoteReason, AECreditNoteReasonVolumeDiscount))),
 				rules.Field("preceding",
-					rules.Assert("30", "invoice preceding reference is required on credit notes, except for volume discounts (IBR-055-AE)",
+					rules.Assert("27", "invoice preceding reference is required on credit notes, except for volume discounts (IBR-055-AE)",
 						is.Present,
 					),
 				),
@@ -221,7 +211,7 @@ func billInvoiceRulesAE() rules.Def {
 			rules.Field("lines", rules.Each(
 				rules.Field("taxes", rules.Each(
 					rules.Field("ext",
-						rules.Assert("31", fmt.Sprintf("invoice line taxes on a margin scheme must be exempt, without %s (IBR-116-AE)", ExtKeyAEExemption),
+						rules.Assert("28", fmt.Sprintf("invoice line taxes on a margin scheme must be exempt, without %s (IBR-116-AE)", ExtKeyAEExemption),
 							is.AllOf(
 								tax.ExtensionsRequire(untdid.ExtKeyTaxCategory),
 								tax.ExtensionsHasCodes(untdid.ExtKeyTaxCategory, en16931.TaxCategoryExempt),
@@ -233,10 +223,10 @@ func billInvoiceRulesAE() rules.Def {
 			)),
 			// Discounts and charges need a VAT category (BR-32, BR-37), and it can't be N (IBR-114-AE, IBR-115-AE).
 			rules.Field("discounts",
-				rules.Assert("32", "invoice margin scheme cannot have discounts (IBR-116-AE)", is.Empty),
+				rules.Assert("29", "invoice margin scheme cannot have discounts (IBR-116-AE)", is.Empty),
 			),
 			rules.Field("charges",
-				rules.Assert("33", "invoice margin scheme cannot have charges (IBR-116-AE)", is.Empty),
+				rules.Assert("30", "invoice margin scheme cannot have charges (IBR-116-AE)", is.Empty),
 			),
 		),
 		// IBR-134-AE already requires the TRN elsewhere, so IBR-177-AE is only checked on 480 and 81.
@@ -247,7 +237,7 @@ func billInvoiceRulesAE() rules.Def {
 				rules.When(
 					is.Not(org.PartyHasTaxIDCode()),
 					rules.Field("identities",
-						rules.Assert("34", "invoice supplier TRN or TIN is required on outside scope documents or credit notes related to goods and services (IBR-177-AE)",
+						rules.Assert("31", "invoice supplier must have a tax ID or tax-scope identity (TIN) on outside scope documents or credit notes related to goods and services (IBR-177-AE)",
 							is.Func("has tax scope identity", identitiesScopeIn(org.IdentityScopeTax)),
 						),
 					),
@@ -259,13 +249,8 @@ func billInvoiceRulesAE() rules.Def {
 		rules.When(
 			is.Func("has reverse charge lines", invoiceHasReverseChargeLine),
 			rules.Field("customer",
-				rules.When(
-					is.Not(org.PartyHasTaxIDCode()),
-					rules.Field("identities",
-						rules.Assert("35", "invoice customer tax registration is required with reverse charge (IBR-103-AE)",
-							is.Func("has tax scope identity", identitiesScopeIn(org.IdentityScopeTax)),
-						),
-					),
+				rules.Assert("32", "invoice customer tax ID is required with reverse charge (IBR-103-AE)",
+					org.PartyHasTaxIDCode(),
 				),
 			),
 		),
@@ -273,13 +258,13 @@ func billInvoiceRulesAE() rules.Def {
 		// AE tax extensions and document type list
 		rules.Field("tax",
 			rules.Field("ext",
-				rules.Assert("36", fmt.Sprintf("invoice document type must be %s (ibr-cl-01)", joinCodes(docTypesAE)),
+				rules.Assert("33", fmt.Sprintf("invoice document type must be %s (ibr-cl-01)", joinCodes(docTypesAE)),
 					tax.ExtensionsHasCodes(untdid.ExtKeyDocumentType, docTypesAE...),
 				),
-				rules.Assert("37", fmt.Sprintf("invoice tax extension %s must be an 8-digit binary string (IBR-154-AE)", ExtKeyAETransactionType),
+				rules.Assert("34", fmt.Sprintf("invoice tax extension %s must be an 8-digit binary string (IBR-154-AE)", ExtKeyAETransactionType),
 					tax.ExtensionHasValidCode(ExtKeyAETransactionType),
 				),
-				rules.Assert("38", fmt.Sprintf("invoice tax extension %s must be from the Reasons for credit note code list (IBR-001-AE)", ExtKeyAECreditNoteReason),
+				rules.Assert("35", fmt.Sprintf("invoice tax extension %s must be from the Reasons for credit note code list (IBR-001-AE)", ExtKeyAECreditNoteReason),
 					tax.ExtensionHasValidCode(ExtKeyAECreditNoteReason),
 				),
 			),
@@ -289,14 +274,14 @@ func billInvoiceRulesAE() rules.Def {
 		rules.Field("ordering",
 			rules.Field("buyer",
 				rules.Field("identities", rules.Each(
-					rules.Assert("39", fmt.Sprintf("invoice ordering buyer identity must be of type %s (BTAE-01)", joinCodes(beneficiaryIdentityTypesAE)),
+					rules.Assert("36", fmt.Sprintf("invoice ordering buyer identity must be of type %s (BTAE-01)", joinCodes(beneficiaryIdentityTypesAE)),
 						org.IdentityTypeIn(beneficiaryIdentityTypesAE...),
 					),
 				)),
 			),
 			rules.Field("seller",
 				rules.Field("identities", rules.Each(
-					rules.Assert("40", fmt.Sprintf("invoice ordering seller identity must be of type %s (BTAE-14)", ae.IdentityTypeTRN),
+					rules.Assert("37", fmt.Sprintf("invoice ordering seller identity must be of type %s (BTAE-14)", ae.IdentityTypeTRN),
 						org.IdentityTypeIn(ae.IdentityTypeTRN),
 					),
 				)),

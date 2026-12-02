@@ -6,14 +6,12 @@ import (
 	"github.com/invopop/gobl.peppol/addon/pint"
 	"github.com/invopop/gobl/addons/eu/en16931"
 	"github.com/invopop/gobl/bill"
-	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/catalogues/untdid"
 	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/currency"
 	"github.com/invopop/gobl/l10n"
 	"github.com/invopop/gobl/num"
 	"github.com/invopop/gobl/org"
-	"github.com/invopop/gobl/pay"
 	"github.com/invopop/gobl/rules"
 	"github.com/invopop/gobl/tax"
 	"github.com/stretchr/testify/assert"
@@ -90,30 +88,14 @@ func TestBillInvoiceRules(t *testing.T) {
 
 func TestBillPartyRules(t *testing.T) {
 	const (
-		faultCustomer    = "GOBL-PEPPOL-PINT-BILL-INVOICE-03"
-		faultCustomerIDs = "GOBL-PEPPOL-PINT-BILL-INVOICE-05"
-		faultPayeeName   = "GOBL-PEPPOL-PINT-BILL-INVOICE-06"
+		faultCustomer  = "GOBL-PEPPOL-PINT-BILL-INVOICE-03"
+		faultPayeeName = "GOBL-PEPPOL-PINT-BILL-INVOICE-05"
 	)
 
-	t.Run("customer has at most one identifier besides its legal one (ibr-sr-16)", func(t *testing.T) {
-		legal := &org.Identity{Scope: org.IdentityScopeLegal, Code: "53004085616"}
-		gln := &org.Identity{Code: "5790000435975"}
-		duns := &org.Identity{Code: "123456789"}
-
-		inv := baseInvoice()
-		inv.Customer.Identities = []*org.Identity{legal, gln}
-		assert.NotContains(t, faults(t, inv), faultCustomerIDs)
-
-		inv.Customer.Identities = []*org.Identity{legal, gln, duns}
-		assert.Contains(t, faults(t, inv), faultCustomerIDs)
-	})
-
-	t.Run("a missing customer raises no customer faults but its own (IBR-007)", func(t *testing.T) {
+	t.Run("a missing customer raises its own fault (IBR-007)", func(t *testing.T) {
 		inv := baseInvoice()
 		inv.Customer = nil
-		out := faults(t, inv)
-		assert.Contains(t, out, faultCustomer)
-		assert.NotContains(t, out, faultCustomerIDs)
+		assert.Contains(t, faults(t, inv), faultCustomer)
 	})
 
 	t.Run("payee needs a name (ibr-017)", func(t *testing.T) {
@@ -128,8 +110,8 @@ func TestBillPartyRules(t *testing.T) {
 
 func TestBillNoteRules(t *testing.T) {
 	const (
-		faultInvoiceNotes = "GOBL-PEPPOL-PINT-BILL-INVOICE-07"
-		faultLineNotes    = "GOBL-PEPPOL-PINT-BILL-INVOICE-08"
+		faultInvoiceNotes = "GOBL-PEPPOL-PINT-BILL-INVOICE-06"
+		faultLineNotes    = "GOBL-PEPPOL-PINT-BILL-INVOICE-07"
 	)
 	note := func(text string) *org.Note { return &org.Note{Text: text} }
 
@@ -149,30 +131,6 @@ func TestBillNoteRules(t *testing.T) {
 		out := faults(t, inv)
 		assert.Contains(t, out, faultInvoiceNotes)
 		assert.Contains(t, out, faultLineNotes)
-	})
-}
-
-func TestBillDueDateRules(t *testing.T) {
-	const (
-		faultDueDates = "GOBL-PEPPOL-PINT-BILL-INVOICE-09"
-	)
-	withDueDates := func(dds ...*pay.DueDate) *bill.Invoice {
-		inv := baseInvoice()
-		inv.Totals = &bill.Totals{Payable: num.MakeAmount(100000, 2)}
-		inv.Payment = &bill.PaymentDetails{Terms: &pay.Terms{DueDates: dds}}
-		return inv
-	}
-	date := cal.NewDate(2026, 2, 1)
-	percent := func(p int64) *num.Percentage { v := num.MakePercentage(p, 2); return &v }
-
-	t.Run("one due date is fine", func(t *testing.T) {
-		inv := withDueDates(&pay.DueDate{Date: date, Percent: percent(100)})
-		assert.NotContains(t, faults(t, inv), faultDueDates)
-	})
-
-	t.Run("more due dates are rejected", func(t *testing.T) {
-		inv := withDueDates(&pay.DueDate{Date: date, Percent: percent(50)}, &pay.DueDate{Date: date, Percent: percent(50)})
-		assert.Contains(t, faults(t, inv), faultDueDates)
 	})
 }
 

@@ -62,9 +62,10 @@ These apply to every PINT document, A-NZ and UAE included:
 - The supplier and customer need an electronic address (`endpoints`). An email
   inbox can stay on the party, but isn't written when it has an endpoint.
 - One note on the document and one per line at most.
-- One due date at most, written without its amount, so a partial due date is
-  written as if it were for the whole amount. On credit notes it goes inside
-  the payment means, so it's only written when there are payment instructions.
+- Only the first payment due date (IBT-009) is written, without its amount, so a
+  partial due date is written as if it were for the whole amount. On credit
+  notes it goes inside the payment means, so it's only written when there are
+  payment instructions.
 - Party identities other than the first legal one and the tax ones are written
   with their type as the ISO 6523 scheme, which PINT rejects unless it's a
   real one. Give them an `iso-scheme-id` extension, or leave the type out.
@@ -118,7 +119,7 @@ These are only used on UAE (`AE`) documents:
 | Key | On | Description |
 | --- | --- | --- |
 | `peppol-pint-ae-transaction-type` | `tax` | Transaction type (BTAE-02), 8 binary flags. |
-| `peppol-pint-ae-credit-note-reason` | `tax` | Credit note reason (BTAE-03): `DL8.61.1.A` to `DL8.61.1.E`, or `VD`. |
+| `peppol-pint-ae-credit-note-reason` | `tax` | Credit note reason (BTAE-03): `DL8.61.1.A` to `DL8.61.1.E`, or `VD`. Only written on credit notes. |
 | `peppol-pint-ae-exemption` | tax combo | VAT exemption reason (UAE VAT Decree-Law, Article 46): `DL8.46.1` to `DL8.46.4`. |
 | `peppol-pint-ae-goods-type` | item | Reverse charge goods or services type (BTAE-09, Article 48). |
 | `peppol-pint-ae-item-type` | item | Item type (BTAE-13): `G`, `S` or `B`. |

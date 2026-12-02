@@ -84,9 +84,9 @@ func TestNormalizeExchangeRateAE(t *testing.T) {
 
 func TestBillInvoiceRulesAE(t *testing.T) {
 	const (
-		faultRate         = "GOBL-PEPPOL-PINT-BILL-INVOICE-18"
-		faultPayment      = "GOBL-PEPPOL-PINT-BILL-INVOICE-20"
-		faultInstructions = "GOBL-PEPPOL-PINT-BILL-INVOICE-21"
+		faultRate         = "GOBL-PEPPOL-PINT-BILL-INVOICE-16"
+		faultPayment      = "GOBL-PEPPOL-PINT-BILL-INVOICE-18"
+		faultInstructions = "GOBL-PEPPOL-PINT-BILL-INVOICE-19"
 	)
 	inAE := tax.RegimeContext(l10n.AE.Tax())
 	standard := func() *bill.Invoice { return aeDocument(bill.InvoiceTypeStandard) }
@@ -230,14 +230,14 @@ func aeOutsideScopeDocument(typ cbc.Key, tags ...cbc.Key) *bill.Invoice {
 
 func TestBillDocumentRulesAE(t *testing.T) {
 	const (
-		faultSellerTRN       = "GOBL-PEPPOL-PINT-BILL-INVOICE-24"
-		faultReverseCharge   = "GOBL-PEPPOL-PINT-BILL-INVOICE-35"
-		faultBuyerLegalID    = "GOBL-PEPPOL-PINT-BILL-INVOICE-25"
-		faultCreditPointDate = "GOBL-PEPPOL-PINT-BILL-INVOICE-26"
-		faultPointDate       = "GOBL-PEPPOL-PINT-BILL-INVOICE-19"
-		faultDueTerms        = "GOBL-PEPPOL-PINT-BILL-INVOICE-22"
-		faultDueDate         = "GOBL-PEPPOL-PINT-BILL-INVOICE-23"
-		faultDocumentType    = "GOBL-PEPPOL-PINT-BILL-INVOICE-36"
+		faultSellerTRN       = "GOBL-PEPPOL-PINT-BILL-INVOICE-22"
+		faultReverseCharge   = "GOBL-PEPPOL-PINT-BILL-INVOICE-32"
+		faultBuyerLegalID    = "GOBL-PEPPOL-PINT-BILL-INVOICE-23"
+		faultCreditPointDate = "GOBL-PEPPOL-PINT-BILL-INVOICE-24"
+		faultPointDate       = "GOBL-PEPPOL-PINT-BILL-INVOICE-17"
+		faultDueTerms        = "GOBL-PEPPOL-PINT-BILL-INVOICE-20"
+		faultDueDate         = "GOBL-PEPPOL-PINT-BILL-INVOICE-21"
+		faultDocumentType    = "GOBL-PEPPOL-PINT-BILL-INVOICE-33"
 	)
 	standard := func() *bill.Invoice { return aeDocument(bill.InvoiceTypeStandard) }
 	outsideScope := func() *bill.Invoice {
@@ -271,22 +271,31 @@ func TestBillDocumentRulesAE(t *testing.T) {
 		}
 	})
 
-	t.Run("reverse charge needs a buyer tax registration (IBR-103-AE)", func(t *testing.T) {
+	t.Run("reverse charge needs a buyer tax ID (IBR-103-AE)", func(t *testing.T) {
 		inv := standard()
+		inv.Lines[0].Taxes = tax.Set{lineCombo(tax.KeyReverseCharge)}
+		assert.NotContains(t, aeFaults(t, inv), faultReverseCharge)
+
+		inv = standard()
 		inv.Lines[0].Taxes = tax.Set{lineCombo(tax.KeyReverseCharge)}
 		inv.Customer.TaxID = nil
 		assert.Contains(t, aeFaults(t, inv), faultReverseCharge)
+
+		inv = standard()
+		inv.Lines[0].Taxes = tax.Set{lineCombo(tax.KeyReverseCharge)}
+		inv.Customer.TaxID = &tax.Identity{Country: "AE"}
+		assert.Contains(t, aeFaults(t, inv), faultReverseCharge)
 	})
 
-	t.Run("reverse charge accepts a tax scope identity (IBR-103-AE)", func(t *testing.T) {
+	t.Run("reverse charge rejects a tax scope identity without a customer tax ID (IBR-103-AE)", func(t *testing.T) {
 		inv := standard()
 		inv.Lines[0].Taxes = tax.Set{lineCombo(tax.KeyReverseCharge)}
 		inv.Customer.TaxID = nil
 		inv.Customer.Identities = []*org.Identity{{Scope: org.IdentityScopeTax, Code: "100000002400003"}}
-		assert.NotContains(t, aeFaults(t, inv), faultReverseCharge)
+		assert.Contains(t, aeFaults(t, inv), faultReverseCharge)
 	})
 
-	t.Run("buyer tax registration is not required without reverse charge (IBR-103-AE)", func(t *testing.T) {
+	t.Run("buyer tax ID is not required without reverse charge (IBR-103-AE)", func(t *testing.T) {
 		inv := standard()
 		inv.Customer.TaxID = nil
 		assert.NotContains(t, aeFaults(t, inv), faultReverseCharge)
@@ -395,12 +404,12 @@ func TestBillDocumentRulesAE(t *testing.T) {
 
 func TestBillAddressRulesAE(t *testing.T) {
 	const (
-		faultSupplierStreet = "GOBL-PEPPOL-PINT-BILL-INVOICE-10"
-		faultSupplierCity   = "GOBL-PEPPOL-PINT-BILL-INVOICE-11"
-		faultSupplierRegion = "GOBL-PEPPOL-PINT-BILL-INVOICE-12"
-		faultCustomerStreet = "GOBL-PEPPOL-PINT-BILL-INVOICE-15"
-		faultCustomerCity   = "GOBL-PEPPOL-PINT-BILL-INVOICE-16"
-		faultCustomerRegion = "GOBL-PEPPOL-PINT-BILL-INVOICE-17"
+		faultSupplierStreet = "GOBL-PEPPOL-PINT-BILL-INVOICE-08"
+		faultSupplierCity   = "GOBL-PEPPOL-PINT-BILL-INVOICE-09"
+		faultSupplierRegion = "GOBL-PEPPOL-PINT-BILL-INVOICE-10"
+		faultCustomerStreet = "GOBL-PEPPOL-PINT-BILL-INVOICE-13"
+		faultCustomerCity   = "GOBL-PEPPOL-PINT-BILL-INVOICE-14"
+		faultCustomerRegion = "GOBL-PEPPOL-PINT-BILL-INVOICE-15"
 	)
 	standard := func() *bill.Invoice { return aeDocument(bill.InvoiceTypeStandard) }
 
@@ -465,8 +474,8 @@ func aeIdentityDocument() *bill.Invoice {
 
 func TestBillIdentityRulesAE(t *testing.T) {
 	const (
-		faultSupplierLegalRequired = "GOBL-PEPPOL-PINT-BILL-INVOICE-13"
-		faultSupplierTIN           = "GOBL-PEPPOL-PINT-BILL-INVOICE-14"
+		faultSupplierLegalRequired = "GOBL-PEPPOL-PINT-BILL-INVOICE-11"
+		faultSupplierTIN           = "GOBL-PEPPOL-PINT-BILL-INVOICE-12"
 	)
 
 	t.Run("supplier needs a legal identity (IBR-150-AE)", func(t *testing.T) {
@@ -502,13 +511,13 @@ func setAETaxExt(inv *bill.Invoice, key cbc.Key, code cbc.Code) {
 
 func TestBillTransactionTypeRulesAE(t *testing.T) {
 	const (
-		faultPayment             = "GOBL-PEPPOL-PINT-BILL-INVOICE-20"
-		faultPaymentInstructions = "GOBL-PEPPOL-PINT-BILL-INVOICE-21"
-		faultDueTerms            = "GOBL-PEPPOL-PINT-BILL-INVOICE-22"
-		faultDueDate             = "GOBL-PEPPOL-PINT-BILL-INVOICE-23"
-		faultSellerTRN           = "GOBL-PEPPOL-PINT-BILL-INVOICE-24"
-		faultSupplierTax         = "GOBL-PEPPOL-PINT-BILL-INVOICE-34"
-		faultTxTypeFormat        = "GOBL-PEPPOL-PINT-BILL-INVOICE-37"
+		faultPayment             = "GOBL-PEPPOL-PINT-BILL-INVOICE-18"
+		faultPaymentInstructions = "GOBL-PEPPOL-PINT-BILL-INVOICE-19"
+		faultDueTerms            = "GOBL-PEPPOL-PINT-BILL-INVOICE-20"
+		faultDueDate             = "GOBL-PEPPOL-PINT-BILL-INVOICE-21"
+		faultSellerTRN           = "GOBL-PEPPOL-PINT-BILL-INVOICE-22"
+		faultSupplierTax         = "GOBL-PEPPOL-PINT-BILL-INVOICE-31"
+		faultTxTypeFormat        = "GOBL-PEPPOL-PINT-BILL-INVOICE-34"
 	)
 	withTxType := func(code cbc.Code) *bill.Invoice {
 		inv := aeDocument(bill.InvoiceTypeStandard)
@@ -562,23 +571,11 @@ func TestBillTransactionTypeRulesAE(t *testing.T) {
 
 func TestBillCreditNoteReasonRulesAE(t *testing.T) {
 	const (
-		faultReasonForbidden  = "GOBL-PEPPOL-PINT-BILL-INVOICE-27"
-		faultReasonRequired   = "GOBL-PEPPOL-PINT-BILL-INVOICE-28"
-		faultPrecedingVD      = "GOBL-PEPPOL-PINT-BILL-INVOICE-29"
-		faultPrecedingMissing = "GOBL-PEPPOL-PINT-BILL-INVOICE-30"
-		faultReasonCode       = "GOBL-PEPPOL-PINT-BILL-INVOICE-38"
+		faultReasonRequired   = "GOBL-PEPPOL-PINT-BILL-INVOICE-25"
+		faultPrecedingVD      = "GOBL-PEPPOL-PINT-BILL-INVOICE-26"
+		faultPrecedingMissing = "GOBL-PEPPOL-PINT-BILL-INVOICE-27"
+		faultReasonCode       = "GOBL-PEPPOL-PINT-BILL-INVOICE-35"
 	)
-
-	t.Run("credit note reason is forbidden on non-credit-notes (380, 480, 389)", func(t *testing.T) {
-		for name, inv := range map[string]*bill.Invoice{
-			"380": aeDocument(bill.InvoiceTypeStandard),
-			"480": aeOutsideScopeDocument(bill.InvoiceTypeStandard),
-			"389": aeDocument(bill.InvoiceTypeStandard, tax.TagSelfBilled),
-		} {
-			setAETaxExt(inv, pint.ExtKeyAECreditNoteReason, "DL8.61.1.E")
-			assert.Contains(t, aeFaults(t, inv), faultReasonForbidden, name)
-		}
-	})
 
 	t.Run("credit note needs peppol-pint-ae-credit-note-reason (IBR-158-AE)", func(t *testing.T) {
 		inv := aeDocument(bill.InvoiceTypeCreditNote)
@@ -683,9 +680,9 @@ func TestBillExemptionRulesAE(t *testing.T) {
 
 func TestBillMarginSchemeRulesAE(t *testing.T) {
 	const (
-		faultMarginLine     = "GOBL-PEPPOL-PINT-BILL-INVOICE-31"
-		faultMarginDiscount = "GOBL-PEPPOL-PINT-BILL-INVOICE-32"
-		faultMarginCharge   = "GOBL-PEPPOL-PINT-BILL-INVOICE-33"
+		faultMarginLine     = "GOBL-PEPPOL-PINT-BILL-INVOICE-28"
+		faultMarginDiscount = "GOBL-PEPPOL-PINT-BILL-INVOICE-29"
+		faultMarginCharge   = "GOBL-PEPPOL-PINT-BILL-INVOICE-30"
 	)
 	margin := func() *bill.Invoice {
 		inv := aeDocument(bill.InvoiceTypeStandard)
@@ -735,8 +732,8 @@ func TestBillMarginSchemeRulesAE(t *testing.T) {
 
 func TestBillOrderingIdentityRulesAE(t *testing.T) {
 	const (
-		faultBeneficiaryTyp = "GOBL-PEPPOL-PINT-BILL-INVOICE-39"
-		faultPrincipalTyp   = "GOBL-PEPPOL-PINT-BILL-INVOICE-40"
+		faultBeneficiaryTyp = "GOBL-PEPPOL-PINT-BILL-INVOICE-36"
+		faultPrincipalTyp   = "GOBL-PEPPOL-PINT-BILL-INVOICE-37"
 	)
 
 	t.Run("beneficiary is a TIN or TRN, principal a TRN", func(t *testing.T) {
