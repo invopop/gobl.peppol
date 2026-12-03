@@ -1,0 +1,185 @@
+{
+	"$schema": "https://gobl.org/draft-0/envelope",
+	"head": {
+		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
+		"dig": {
+			"alg": "sha256",
+			"val": "fd10f79f22619938ae752159543d18686cc80f5c9eb81cdc2e74ba4b56bbce19"
+		},
+		"from": "iso6523-actorid-upis::0235:1357902467",
+		"to": "iso6523-actorid-upis::0235:1345678906"
+	},
+	"doc": {
+		"$schema": "https://gobl.org/draft-0/bill/invoice",
+		"$regime": "AE",
+		"$addons": [
+			"eu-en16931-v2017",
+			"peppol-pint-v1"
+		],
+		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a9",
+		"type": "standard",
+		"series": "AE-AGT",
+		"code": "001",
+		"issue_date": "2025-01-30",
+		"currency": "AED",
+		"tax": {
+			"ext": {
+				"peppol-pint-ae-transaction-type": "00000100",
+				"untdid-document-type": "380"
+			}
+		},
+		"supplier": {
+			"name": "Disclosed Billing Agent LLC",
+			"tax_id": {
+				"country": "AE",
+				"code": "135790246700003"
+			},
+			"identities": [
+				{
+					"scope": "legal",
+					"type": "TL",
+					"code": "112345678900003",
+					"description": "Dubai Department of Economy and Tourism"
+				},
+				{
+					"scope": "tax",
+					"type": "TIN",
+					"code": "1357902467",
+					"ext": {
+						"iso-scheme-id": "0235"
+					}
+				}
+			],
+			"endpoints": [
+				{
+					"uri": "iso6523-actorid-upis::0235:1357902467"
+				}
+			],
+			"addresses": [
+				{
+					"street": "Sheikh Zayed Road",
+					"locality": "Dubai",
+					"region": "DXB",
+					"country": "AE"
+				}
+			]
+		},
+		"customer": {
+			"name": "Buyer Legal Name",
+			"tax_id": {
+				"country": "AE",
+				"code": "134567890600003"
+			},
+			"identities": [
+				{
+					"scope": "legal",
+					"type": "TL",
+					"code": "112345679000001",
+					"description": "Abu Dhabi Department of Economic Development"
+				}
+			],
+			"endpoints": [
+				{
+					"uri": "iso6523-actorid-upis::0235:1345678906"
+				}
+			],
+			"addresses": [
+				{
+					"street": "Corniche Road",
+					"locality": "Abu Dhabi",
+					"region": "AUH",
+					"country": "AE"
+				}
+			]
+		},
+		"lines": [
+			{
+				"i": 1,
+				"quantity": "1",
+				"item": {
+					"key": "services",
+					"name": "Managed Logistics",
+					"description": "Logistics service billed by disclosed agent on behalf of principal",
+					"price": "2500.00",
+					"unit": "one",
+					"ext": {
+						"peppol-pint-ae-item-type": "S"
+					}
+				},
+				"sum": "2500.00",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"percent": "5%",
+						"ext": {
+							"untdid-tax-category": "S"
+						}
+					}
+				],
+				"total": "2500.00"
+			}
+		],
+		"ordering": {
+			"seller": {
+				"identities": [
+					{
+						"type": "TRN",
+						"code": "155667745601003"
+					}
+				]
+			}
+		},
+		"payment": {
+			"terms": {
+				"key": "due-date",
+				"due_dates": [
+					{
+						"date": "2025-02-06",
+						"amount": "2625.00",
+						"percent": "100%"
+					}
+				]
+			},
+			"instructions": {
+				"key": "credit-transfer",
+				"credit_transfer": [
+					{
+						"iban": "AE070331234567890123456",
+						"name": "Emirates NBD"
+					}
+				],
+				"ext": {
+					"untdid-payment-means": "30"
+				}
+			}
+		},
+		"totals": {
+			"sum": "2500.00",
+			"total": "2500.00",
+			"taxes": {
+				"categories": [
+					{
+						"code": "VAT",
+						"rates": [
+							{
+								"key": "standard",
+								"ext": {
+									"untdid-tax-category": "S"
+								},
+								"base": "2500.00",
+								"percent": "5%",
+								"amount": "125.00"
+							}
+						],
+						"amount": "125.00"
+					}
+				],
+				"sum": "125.00"
+			},
+			"tax": "125.00",
+			"total_with_tax": "2625.00",
+			"payable": "2625.00"
+		}
+	}
+}
