@@ -14,6 +14,12 @@ func billInvoiceRules() *rules.Set {
 	return rules.For(new(bill.Invoice),
 		// PINT has no BR-E-10, BR-O-10 or BR-AE-10.
 		rules.Ignore("GOBL-EU-EN16931-BILL-INVOICE-08"),
+		// PINT has no BR-CO-25 (payment due date or terms when an amount is due).
+		rules.Ignore(
+			"GOBL-EU-EN16931-BILL-INVOICE-06",
+			"GOBL-EU-EN16931-BILL-INVOICE-07",
+			"GOBL-EU-EN16931-PAY-TERMS-01",
+		),
 
 		// Supplier and customer
 		rules.Field("supplier",

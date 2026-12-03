@@ -3,7 +3,7 @@ module github.com/invopop/gobl.peppol
 go 1.25.0
 
 require (
-	github.com/invopop/gobl v0.512.1-0.20261130152922-62d5237294e6
+	github.com/invopop/gobl v0.512.1-0.20261203113759-138a1d0202b6
 	github.com/invopop/gobl.cii v0.85.0
 	github.com/invopop/gobl.ubl v0.103.1-0.20261125152909-2bdcb615ea28
 	github.com/invopop/phorm v0.1.5
