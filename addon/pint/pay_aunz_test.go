@@ -20,7 +20,7 @@ func instructionsWithMeansCode(code string) *pay.Instructions {
 	}
 }
 
-func TestPayInstructionsRules(t *testing.T) {
+func TestPayInstructionsAUNZRules(t *testing.T) {
 	validate := func(instr *pay.Instructions) error {
 		return rules.Validate(instr, tax.AddonContext(pint.V1), tax.RegimeContext(l10n.AU.Tax()))
 	}
@@ -86,4 +86,18 @@ func TestPayInstructionsRules(t *testing.T) {
 		err := rules.Validate(instr, tax.AddonContext(pint.V1), tax.RegimeContext(l10n.SG.Tax()))
 		assert.NoError(t, err)
 	})
+}
+
+func TestPayAUNZRuleCodes(t *testing.T) {
+	validate := func(instr *pay.Instructions) error {
+		return rules.Validate(instr, tax.AddonContext(pint.V1), tax.RegimeContext(l10n.AU.Tax()))
+	}
+
+	err := validate(instructionsWithMeansCode("30"))
+	assert.ErrorContains(t, err, "[GOBL-PEPPOL-PINT-PAY-INSTRUCTIONS-01]")
+
+	instr := instructionsWithMeansCode("30")
+	instr.CreditTransfer = []*pay.CreditTransfer{{Name: "ANZ Bank"}}
+	err = validate(instr)
+	assert.ErrorContains(t, err, "[GOBL-PEPPOL-PINT-PAY-CREDITTRANSFER-01]")
 }

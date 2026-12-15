@@ -8,9 +8,7 @@ import (
 	"github.com/invopop/gobl/tax"
 )
 
-// taxCategoryTotalRules enforces the A-NZ rules over the calculated tax
-// breakdown of Australian and New Zealand invoice totals.
-func taxCategoryTotalRules() *rules.Set {
+func taxCategoryTotalAUNZRules() *rules.Set {
 	return rules.For(new(tax.CategoryTotal),
 		rules.When(
 			is.InContext(tax.RegimeIn(regimesAUNZ...)),
@@ -21,24 +19,24 @@ func taxCategoryTotalRules() *rules.Set {
 	)
 }
 
-// categoryTotalOutsideScopeIsExclusive reports whether a GST rate breakdown
-// outside the scope of tax ("O") is the only breakdown in the category, as the
-// specification forbids combining it with any other tax category.
 func categoryTotalOutsideScopeIsExclusive(val any) bool {
 	ct, ok := val.(*tax.CategoryTotal)
 	if !ok || ct == nil || ct.Code != tax.CategoryGST {
 		return true
 	}
+
 	var outside, other bool
 	for _, rate := range ct.Rates {
 		if rate == nil {
 			continue
 		}
+
 		if rate.Ext.Get(untdid.ExtKeyTaxCategory) == en16931.TaxCategoryOutsideScope {
 			outside = true
 		} else {
 			other = true
 		}
 	}
+
 	return !outside || !other
 }

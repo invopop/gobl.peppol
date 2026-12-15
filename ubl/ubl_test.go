@@ -63,6 +63,37 @@ func TestExport(t *testing.T) {
 	assert.Equal(t, peppolubl.KeyAUNZ, f.Key, "detected again")
 }
 
+func TestExportAUNZLegalEntityScheme(t *testing.T) {
+	tests := map[string]struct {
+		example  string
+		scheme   string
+		supplier string
+		customer string
+	}{
+		"AU uses the ABN scheme":  {"pint/aunz/invoice-au.json", "0151", "51824753556", "53004085616"},
+		"NZ uses the NZBN scheme": {"pint/aunz/invoice-nz.json", "0088", "9429044000004", "9429044000011"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			doc, err := ubl.ExportInvoice(loadTestEnvelope(t, tc.example), ubl.WithFormat(peppolubl.FormatAUNZ))
+			require.NoError(t, err)
+
+			parties := map[string]*ubl.Party{
+				tc.supplier: doc.AccountingSupplierParty.Party,
+				tc.customer: doc.AccountingCustomerParty.Party,
+			}
+			for code, party := range parties {
+				require.NotNil(t, party.PartyLegalEntity)
+				id := party.PartyLegalEntity.CompanyID
+				require.NotNil(t, id)
+				require.NotNil(t, id.SchemeID)
+				assert.Equal(t, code, id.Value)
+				assert.Equal(t, tc.scheme, *id.SchemeID)
+			}
+		})
+	}
+}
+
 // TestDetectPINTFallback checks that a PINT jurisdiction with no dedicated
 // format falls back to the base billing one, while A-NZ keeps its own.
 func TestDetectPINTFallback(t *testing.T) {

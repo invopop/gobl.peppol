@@ -22,7 +22,7 @@ func gstCategoryTotal(categories ...string) *tax.CategoryTotal {
 	return ct
 }
 
-func TestTaxCategoryTotalRules(t *testing.T) {
+func TestTaxCategoryTotalAUNZRules(t *testing.T) {
 	validate := func(ct *tax.CategoryTotal) error {
 		return rules.Validate(ct, tax.AddonContext(pint.V1), tax.RegimeContext(l10n.AU.Tax()))
 	}
@@ -38,6 +38,7 @@ func TestTaxCategoryTotalRules(t *testing.T) {
 	t.Run("GST breakdown mixing outside scope with other categories is rejected (ALIGNED-IBRP-O-11)", func(t *testing.T) {
 		err := validate(gstCategoryTotal("O", "S"))
 		assert.ErrorContains(t, err, "not subject to tax cannot be combined")
+		assert.ErrorContains(t, err, "[GOBL-PEPPOL-PINT-TAX-CATEGORYTOTAL-01]")
 	})
 
 	t.Run("non-GST categories are exempt from the rule", func(t *testing.T) {

@@ -4,7 +4,7 @@
 		"uuid": "0195ce71-dc9c-72c8-bf2c-9890a4a9f0a2",
 		"dig": {
 			"alg": "sha256",
-			"val": "582b20df43826dc1267062417ecafa76335fffaf780c051f73a9e36ff0d7d83f"
+			"val": "b99252835d2cbd2596c106349f10672e057c297db99bd232474af0b2439eb1d9"
 		},
 		"from": "iso6523-actorid-upis::0088:9429044000004",
 		"to": "iso6523-actorid-upis::0088:9429044000011"
@@ -36,6 +36,7 @@
 			"identities": [
 				{
 					"scope": "legal",
+					"type": "NZBN",
 					"code": "9429044000004",
 					"ext": {
 						"iso-scheme-id": "0088"
@@ -73,6 +74,7 @@
 			"identities": [
 				{
 					"scope": "legal",
+					"type": "NZBN",
 					"code": "9429044000011",
 					"ext": {
 						"iso-scheme-id": "0088"
