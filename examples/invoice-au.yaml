@@ -13,11 +13,6 @@ supplier:
   tax_id:
     country: "AU"
     code: "51824753556"
-  identities:
-    - scope: "legal"
-      code: "51824753556"
-      ext:
-        iso-scheme-id: "0151"
   inboxes:
     - key: "peppol"
       scheme: "0151"
@@ -36,10 +31,8 @@ customer:
     country: "AU"
     code: "53004085616"
   identities:
-    - scope: "legal"
+    - type: "ABN"
       code: "53004085616"
-      ext:
-        iso-scheme-id: "0151"
   inboxes:
     - key: "peppol"
       scheme: "0151"

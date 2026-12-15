@@ -35,14 +35,18 @@ func init() {
 		rules.GOBL.Add(Namespace),
 		is.InContext(tax.AddonIn(V1)),
 		billInvoiceRules(),
+		billInvoiceAUNZRules(),
+		billChargeAUNZRules(),
 		taxComboRules(),
-		taxCategoryTotalRules(),
-		payInstructionsRules(),
-		creditTransferRules(),
+		taxComboAUNZRules(),
+		taxCategoryTotalAUNZRules(),
+		payInstructionsAUNZRules(),
+		creditTransferAUNZRules(),
 	)
 	norm.RegisterWithGuard(
 		is.InContext(tax.AddonIn(V1)),
 		norm.For(normalizeTaxCombo),
+		norm.For(normalizeInvoiceParties),
 	)
 }
 
