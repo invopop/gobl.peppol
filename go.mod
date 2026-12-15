@@ -3,7 +3,7 @@ module github.com/invopop/gobl.peppol
 go 1.25.0
 
 require (
-	github.com/invopop/gobl v0.512.0
+	github.com/invopop/gobl v0.513.1-0.20261215101934-b0a09355f8c3
 	github.com/invopop/gobl.cii v0.85.0
 	github.com/invopop/gobl.ubl v0.102.0
 	github.com/invopop/phorm v0.1.5
@@ -37,5 +37,3 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	software.sslmate.com/src/go-pkcs12 v0.7.0 // indirect
 )
-
-replace github.com/invopop/gobl => ../gobl
