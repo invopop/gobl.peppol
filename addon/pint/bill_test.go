@@ -4,12 +4,18 @@ import (
 	"testing"
 
 	"github.com/invopop/gobl.peppol/addon/pint"
+	"github.com/invopop/gobl/addons/eu/en16931"
 	"github.com/invopop/gobl/bill"
+	"github.com/invopop/gobl/catalogues/untdid"
 	"github.com/invopop/gobl/cbc"
+	"github.com/invopop/gobl/currency"
+	"github.com/invopop/gobl/l10n"
+	"github.com/invopop/gobl/num"
 	"github.com/invopop/gobl/org"
 	"github.com/invopop/gobl/rules"
 	"github.com/invopop/gobl/tax"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func validEndpoints(code string) []*org.Endpoint {
@@ -31,42 +37,34 @@ func baseInvoice() *bill.Invoice {
 	}
 }
 
+// faults validates the invoice with the PINT addon, in the given contexts too,
+// and returns the faults raised, or "" if there are none.
+func faults(t *testing.T, inv *bill.Invoice, ctx ...rules.WithContext) string {
+	t.Helper()
+	err := rules.Validate(inv, append([]rules.WithContext{tax.AddonContext(pint.V1)}, ctx...)...)
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
 func TestBillInvoiceRules(t *testing.T) {
 	validate := func(inv *bill.Invoice) error {
 		return rules.Validate(inv, tax.AddonContext(pint.V1))
 	}
 
-	t.Run("valid parties raise no PINT party faults", func(t *testing.T) {
-		// The skeleton invoice trips unrelated core rules; assert only that
-		// none of the PINT party rules fired. The full happy path is covered
-		// by the golden example invoices.
-		err := validate(baseInvoice())
-		if err != nil {
-			assert.NotContains(t, err.Error(), "customer is required")
-			assert.NotContains(t, err.Error(), "electronic address is required")
-			assert.NotContains(t, err.Error(), "tax ID or identity")
-		}
-	})
-
-	t.Run("customer is required (ibr-007)", func(t *testing.T) {
-		inv := baseInvoice()
-		inv.Customer = nil
-		err := validate(inv)
-		assert.ErrorContains(t, err, "customer is required")
-	})
-
 	t.Run("supplier electronic address is required (ibr-081)", func(t *testing.T) {
 		inv := baseInvoice()
 		inv.Supplier.Endpoints = nil
 		err := validate(inv)
-		assert.ErrorContains(t, err, "supplier electronic address is required")
+		assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-BILL-INVOICE-02")
 	})
 
 	t.Run("customer electronic address is required (ibr-080)", func(t *testing.T) {
 		inv := baseInvoice()
 		inv.Customer.Endpoints = nil
 		err := validate(inv)
-		assert.ErrorContains(t, err, "customer electronic address is required")
+		assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-BILL-INVOICE-04")
 	})
 
 	t.Run("supplier must be identifiable (ibr-co-26)", func(t *testing.T) {
@@ -74,7 +72,7 @@ func TestBillInvoiceRules(t *testing.T) {
 		inv.Supplier.TaxID = nil
 		inv.Supplier.Identities = nil
 		err := validate(inv)
-		assert.ErrorContains(t, err, "supplier must have a tax ID or identity")
+		assert.ErrorContains(t, err, "GOBL-PEPPOL-PINT-BILL-INVOICE-01")
 	})
 
 	t.Run("supplier identity alone is enough (ibr-co-26)", func(t *testing.T) {
@@ -83,7 +81,98 @@ func TestBillInvoiceRules(t *testing.T) {
 		inv.Supplier.Identities = []*org.Identity{{Scope: org.IdentityScopeLegal, Code: "51824753556"}}
 		err := validate(inv)
 		if err != nil {
-			assert.NotContains(t, err.Error(), "tax ID or identity")
+			assert.NotContains(t, err.Error(), "GOBL-PEPPOL-PINT-BILL-INVOICE-01")
 		}
+	})
+}
+
+func TestBillPartyRules(t *testing.T) {
+	const (
+		faultCustomer  = "GOBL-PEPPOL-PINT-BILL-INVOICE-03"
+		faultPayeeName = "GOBL-PEPPOL-PINT-BILL-INVOICE-05"
+	)
+
+	t.Run("a missing customer raises its own fault (IBR-007)", func(t *testing.T) {
+		inv := baseInvoice()
+		inv.Customer = nil
+		assert.Contains(t, faults(t, inv), faultCustomer)
+	})
+
+	t.Run("payee needs a name (ibr-017)", func(t *testing.T) {
+		inv := baseInvoice()
+		inv.Payment = &bill.PaymentDetails{Payee: &org.Party{Alias: "Factor"}}
+		assert.Contains(t, faults(t, inv), faultPayeeName)
+
+		inv.Payment.Payee.Name = "Factor Pty Ltd"
+		assert.NotContains(t, faults(t, inv), faultPayeeName)
+	})
+}
+
+func TestBillNoteRules(t *testing.T) {
+	const (
+		faultInvoiceNotes = "GOBL-PEPPOL-PINT-BILL-INVOICE-06"
+		faultLineNotes    = "GOBL-PEPPOL-PINT-BILL-INVOICE-07"
+	)
+	note := func(text string) *org.Note { return &org.Note{Text: text} }
+
+	t.Run("one note on the invoice and on each line is fine", func(t *testing.T) {
+		inv := baseInvoice()
+		inv.Notes = []*org.Note{note("First")}
+		inv.Lines = []*bill.Line{{Notes: []*org.Note{note("First")}}}
+		out := faults(t, inv)
+		assert.NotContains(t, out, faultInvoiceNotes)
+		assert.NotContains(t, out, faultLineNotes)
+	})
+
+	t.Run("more notes are rejected, not joined (ibr-sr-51, ibr-sr-34)", func(t *testing.T) {
+		inv := baseInvoice()
+		inv.Notes = []*org.Note{note("First"), note("Second")}
+		inv.Lines = []*bill.Line{{Notes: []*org.Note{note("First"), note("Second")}}}
+		out := faults(t, inv)
+		assert.Contains(t, out, faultInvoiceNotes)
+		assert.Contains(t, out, faultLineNotes)
+	})
+}
+
+func TestBillExemptionNoteRules(t *testing.T) {
+	t.Run("VAT breakdowns outside the scope need no exemption note (BR-O-10 is not in PINT)", func(t *testing.T) {
+		inv := scenarioInvoice(l10n.GB.Tax(), bill.InvoiceTypeStandard)
+		inv.Currency = currency.GBP
+		require.NoError(t, inv.Calculate())
+		err := rules.Validate(inv, tax.AddonContext(en16931.V2017, pint.V1), tax.RegimeContext(l10n.GB.Tax()))
+		if err != nil {
+			assert.NotContains(t, err.Error(), "GOBL-EU-EN16931-BILL-INVOICE-08")
+		}
+	})
+}
+
+func TestBillDiscountChargeRules(t *testing.T) {
+	const (
+		faultCharge = "GOBL-PEPPOL-PINT-BILL-CHARGE-01"
+	)
+	ctx := []rules.WithContext{tax.AddonContext(pint.V1, en16931.V2017), tax.RegimeContext(l10n.AU.Tax())}
+	gst := func() tax.Set {
+		return tax.Set{{
+			Category: tax.CategoryGST,
+			Key:      tax.KeyStandard,
+			Percent:  num.NewPercentage(10, 2),
+			Ext:      tax.ExtensionsOf(cbc.CodeMap{untdid.ExtKeyTaxCategory: "S"}),
+		}}
+	}
+	errText := func(err error) string {
+		if err == nil {
+			return ""
+		}
+		return err.Error()
+	}
+
+	t.Run("GST charges pass, as PINT takes any tax scheme", func(t *testing.T) {
+		c := &bill.Charge{Reason: "Freight", Amount: num.MakeAmount(100, 2), Taxes: gst()}
+		assert.NotContains(t, errText(rules.Validate(c, ctx...)), faultCharge)
+	})
+
+	t.Run("charges need taxes (aligned-ibrp-037)", func(t *testing.T) {
+		c := &bill.Charge{Reason: "Freight", Amount: num.MakeAmount(100, 2)}
+		assert.Contains(t, errText(rules.Validate(c, ctx...)), faultCharge)
 	})
 }

@@ -13,6 +13,13 @@ import (
 // are not already guaranteed by EN 16931.
 func billInvoiceRules() *rules.Set {
 	return rules.For(new(bill.Invoice),
+		// Peppol BIS has no BR-CO-25 since 3.0.21, which took the EN 16931
+		// artefacts that dropped it.
+		rules.Ignore(
+			"GOBL-EU-EN16931-BILL-INVOICE-06",
+			"GOBL-EU-EN16931-BILL-INVOICE-07",
+			"GOBL-EU-EN16931-PAY-TERMS-01",
+		),
 		rules.Assert("01", "invoice must have a buyer reference or a purchase order reference (PEPPOL-EN16931-R003)",
 			is.Func("has buyer reference or purchase order", invoiceHasBuyerRefOrPO),
 		),
